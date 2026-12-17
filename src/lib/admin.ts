@@ -61,8 +61,11 @@ export const readPage = <T>(area: string, filter: string, search: string, page: 
   call<{ items: T[]; more: boolean }>(`/api/admin?${new URLSearchParams({ area, filtro: filter, busca: search, pagina: String(page) })}`)
 export const testGenerator = () => call<{ ok: boolean; detail: string }>('/api/admin?area=gerador')
 
+export const testPayment = () => call<{ ok: boolean; detail: string; webhook?: boolean }>('/api/admin?area=pagamento')
+
 const post = <T>(body: object) => call<T>('/api/admin', 'POST', body)
 export const settleOrder = (id: string, status: 'pago' | 'cancelado' | 'reembolsado') => post<{ done: boolean }>({ action: 'pedido', id, status })
+export const connectPayment = () => post<{ done: boolean }>({ action: 'avisos' })
 export const giftPlan = (id: string, plan: string) => post<{ done: boolean }>({ action: 'cortesia', id, plan })
 export const blockUser = (id: string, blocked: boolean) => post<{ done: boolean }>({ action: 'bloqueio', id, blocked })
 export const adjustCredits = (id: string, amount: number) => post<{ balance: number }>({ action: 'creditos', id, amount })

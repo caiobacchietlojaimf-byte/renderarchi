@@ -1,4 +1,5 @@
 import { HttpError, UUID, admin, handle, must, refusal, requireUser, text, videoApi, type Admin } from './_lib.js'
+import { Refused, connectWebhook, syncPay } from './_syncpay.js'
 
 const PAGE = 50
 const MAX_ADJUST = 10_000
@@ -27,6 +28,16 @@ export const GET = (request: Request) =>
       const response = await videoApi('/v1/key')
       const body = await response.json().catch(() => null)
       return { ok: response.ok, detail: response.ok ? String(body?.status ?? '') : refusal(response.status, body) }
+    }
+    if (area === 'pagamento') {
+      try {
+        const [hook] = must(await db.from('payment_webhook').select('webhook_id'))
+        const list = await syncPay('/v1/webhooks?per_page=100')
+        return { ok: true, detail: '', webhook: !!hook && list.data.some((item: { id: number }) => item.id === hook.webhook_id) }
+      } catch (error) {
+        if (error instanceof Refused) return { ok: false, detail: error.message }
+        throw error
+      }
     }
     if (area === 'dashboard') {
       const days = Number(params.get('dias'))
@@ -85,6 +96,14 @@ export const POST = (request: Request) =>
     const actor = await requireAdmin(request, db)
     const body = await request.json().catch(() => null)
     if (body?.action === 'plano') return savePlan(db, actor, body.plan)
+
+    if (body?.action === 'avisos') {
+      await connectWebhook(db).catch((error) => {
+        throw error instanceof Refused ? new HttpError(502, `A Sync Pay recusou: ${error.message}`) : error
+      })
+      await log(db, 'pedido', actor, 'Ligou os avisos de pagamento da Sync Pay')
+      return { done: true }
+    }
 
     const id = body?.id
     if (typeof id !== 'string' || !UUID.test(id)) throw new HttpError(400, 'Escolha um item da lista.')

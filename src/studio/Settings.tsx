@@ -152,7 +152,7 @@ function MyPlan() {
       {pending && <PendingOrder order={pending} reload={load} />}
       <PlanSummary />
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
-        {paid && !pending && <Link to={`/app/planos?plano=${usage.plan}`} className="btn btn-ink !px-5 !py-3">Renovar por mais um mês</Link>}
+        {paid && !pending && <Link to={`/app/pagamento/${usage.plan}`} className="btn btn-ink !px-5 !py-3">Renovar por mais um mês</Link>}
         <Link to="/app/planos" className={`btn !px-5 !py-3 ${paid || pending ? 'btn-line' : 'btn-ink'}`}>{paid ? 'Trocar de plano' : 'Ver planos'}</Link>
       </div>
       <p className="mt-5 max-w-[46rem] leading-relaxed text-soft">

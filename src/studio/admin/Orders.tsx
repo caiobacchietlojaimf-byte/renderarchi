@@ -13,9 +13,9 @@ const STATUS = {
   reembolsado: { label: 'Reembolsado', icon: RotateCcw },
 }
 const ASK = {
-  pago: { title: 'Confirmar o pagamento?', action: 'Confirmar pagamento', text: 'Confirme só depois de receber. O plano começa agora e vale por um mês.' },
+  pago: { title: 'Confirmar o pagamento?', action: 'Confirmar pagamento', text: 'O Pix do site confirma sozinho. Use isto só se você recebeu por outro caminho. O plano começa agora e vale por um mês.' },
   cancelado: { title: 'Cancelar o pedido?', action: 'Cancelar pedido', text: 'O pedido sai dos pendentes. A pessoa pode pedir de novo quando quiser.' },
-  reembolsado: { title: 'Marcar como reembolsado?', action: 'Marcar reembolso', text: 'O mês do plano e as imagens deste pedido saem da conta. A devolução do dinheiro é feita por você, fora do site.' },
+  reembolsado: { title: 'Marcar como reembolsado?', action: 'Marcar reembolso', text: 'O mês do plano e as imagens deste pedido saem da conta. A devolução do dinheiro é feita por você, no painel da Sync Pay.' },
 }
 
 export default function Orders() {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { cancelOrder, listOrders, type Order } from '../lib/api'
 import { money } from '../lib/plans'
 import { CreditBar, credits, Failure, longDate } from './parts'
@@ -33,10 +34,13 @@ export function PendingOrder({ order, reload }: { order: Order; reload: () => Pr
     <section role="status" className="mb-5 flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-ink p-6">
       <div className="max-w-[44rem]">
         <h2 className="text-xl font-semibold">Pedido {order.number}: plano {order.plan_name}, {money(order.price_cents)}</h2>
-        <p className="mt-1.5 leading-relaxed text-soft">Seu pedido está registrado. O pagamento online ainda não está disponível no site; o plano começa assim que o pagamento for confirmado.</p>
+        <p className="mt-1.5 leading-relaxed text-soft">Falta o pagamento. O plano começa assim que o Pix entrar.</p>
         <Failure>{error}</Failure>
       </div>
-      <button className="btn btn-line !px-5 !py-3" disabled={busy} onClick={() => void cancel()}>Cancelar pedido</button>
+      <div className="flex flex-wrap gap-3">
+        <Link to={`/app/pagamento/${order.plan_id}`} className="btn btn-ink !px-5 !py-3">Pagar com Pix</Link>
+        <button className="btn btn-line !px-5 !py-3" disabled={busy} onClick={() => void cancel()}>Cancelar pedido</button>
+      </div>
     </section>
   )
 }

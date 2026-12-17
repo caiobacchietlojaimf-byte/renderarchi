@@ -9,7 +9,7 @@ Transforma o print de um modelo 3D em render fotorrealista. React + Vite, Supaba
 3. Em Authentication > URL Configuration, informe o endereço do site em Site URL e adicione `https://SEU-DOMINIO/**` em Redirect URLs.
 4. `npm install` e `npm run dev`.
 
-Na Vercel, cadastre as mesmas quatro variáveis. `VIDEOAPI_KEY` e `SUPABASE_SECRET_KEY` nunca levam o prefixo `VITE_`.
+Na Vercel, cadastre as mesmas seis variáveis. As quatro secretas nunca levam o prefixo `VITE_`.
 
 ## Estúdio
 
@@ -20,4 +20,5 @@ Antes de publicar uma versão com migração nova, execute a migração.
 ## Planos e painel adm
 
 Planos, preços e limites ficam na tabela `plans` e são editados em `/app/admin/planos`. Quem é administrador se define só no banco (`credits.admin`).
-Ainda não há gateway: assinar cria um pedido `pendente`, e confirmar o pagamento em `/app/admin/pedidos` ativa o plano por um mês (`settle_order`). Um gateway futuro só precisa chamar a mesma função.
+Assinar cria um pedido `pendente` e um código Pix na Sync Pay. O aviso assinado que chega em `/api/syncpay` ativa o plano por um mês (`settle_payment`); se ele não chegar, a tela de pagamento consulta a Sync Pay. Confirmar à mão em `/app/admin/pedidos` continua possível.
+Depois de cadastrar as credenciais, abra `/app/admin`, teste o pagamento e clique em Ligar avisos.

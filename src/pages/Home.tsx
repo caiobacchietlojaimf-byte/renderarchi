@@ -195,7 +195,7 @@ function Pricing() {
           <p className="mt-5 text-lg leading-relaxed text-soft">Planos mensais. Comece com 3 renders grátis e assine quando precisar de mais.</p>
         </div>
         <PlanCards plans={plans} action={(plan, className) => (
-          <Link to={session ? `/app/planos?plano=${plan.id}` : `/auth?modo=criar&plano=${plan.id}`} className={className}>Assinar {plan.name}</Link>
+          <Link to={session ? `/app/pagamento/${plan.id}` : `/auth?modo=criar&plano=${plan.id}`} className={className}>Assinar {plan.name}</Link>
         )} />
       </div>
     </section>
@@ -266,7 +266,7 @@ const QUESTIONS = [
   ['O render muda o meu projeto?', 'A imagem é gerada para manter câmera, volumes, móveis e cores do print. Como é uma inteligência artificial, pequenos detalhes podem variar. Use o comparador para conferir antes de apresentar.'],
   ['Qual print funciona melhor?', 'Uma captura nítida, com as texturas aplicadas e sem menus por cima. Quanto mais claro o modelo estiver no print, mais fiel fica o render.'],
   ['O que está incluído no teste?', 'Três renders por conta, sem cartão. Se uma geração falhar, o crédito volta sozinho.'],
-  ['Como funcionam os planos?', 'São mensais. As imagens entram na conta quando o pagamento é confirmado, e as que sobrarem no fim do mês continuam com você. No plano sem limite, você gera quantas quiser enquanto ele estiver ativo, duas por vez.'],
+  ['Como funcionam os planos?', 'São mensais e pagos por Pix, sem renovação automática. As imagens entram na conta quando o pagamento é confirmado, e as que sobrarem no fim do mês continuam com você. No plano sem limite, você gera quantas quiser enquanto ele estiver ativo, duas por vez.'],
   ['Quem vê as minhas imagens?', 'Seus prints e renders ficam guardados na sua conta, em armazenamento privado. Para gerar a imagem, o print é enviado ao serviço de inteligência artificial que usamos.'],
 ]
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { readDashboard, testGenerator, type Dashboard as Data } from '../../lib/admin'
+import { connectPayment, readDashboard, testGenerator, testPayment, type Dashboard as Data } from '../../lib/admin'
 import { lightLabel } from '../../lib/lights'
 import { money } from '../../lib/plans'
 import { Failure } from '../parts'
@@ -85,6 +85,7 @@ export default function Dashboard() {
         </>
       )}
       <Generator />
+      <Payment />
     </>
   )
 }
@@ -117,6 +118,47 @@ function Generator() {
         {help && <p className="mt-1">{help}</p>}
       </div>
       <button onClick={() => void test()} disabled={busy} className="btn btn-line !px-5 !py-2.5">{busy ? 'Testando…' : 'Testar gerador'}</button>
+    </section>
+  )
+}
+
+const FIXED_IP = 'A Sync Pay só aceita IPs autorizados, e o IP da Vercel muda. Peça ao suporte dela para liberar sua chave sem trava de IP.'
+const PAYMENT_HELP: [string, string][] = [
+  ['Faltam', 'Cadastre as duas na Vercel e publique de novo.'],
+  ['invalid_client', 'Confira as duas credenciais na Vercel.'],
+  ['authentication failed', 'Confira as duas credenciais na Vercel.'],
+  ['wait_for_approval', 'Sua conta na Sync Pay ainda está em análise.'],
+  ['terms_acceptance', 'Entre na Sync Pay e aceite os termos de uso.'],
+  ['401', FIXED_IP],
+  ['403', FIXED_IP],
+]
+
+function Payment() {
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; detail: string; webhook?: boolean } | null>(null)
+  const help = result && !result.ok && PAYMENT_HELP.find(([code]) => result.detail.includes(code))?.[1]
+  const missing = result?.ok && !result.webhook
+  const run = async (connect: boolean) => {
+    setBusy(true)
+    setResult(await (connect ? connectPayment().then(testPayment) : testPayment())
+      .catch((failure: Error) => ({ ok: false, detail: failure.message })))
+    setBusy(false)
+  }
+  return (
+    <section className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line p-5 sm:p-6">
+      <div className="max-w-[46rem]">
+        <h2 className="font-semibold">Pagamento por Pix</h2>
+        <p role="status" className={result && (!result.ok || missing) ? 'mt-1 font-medium text-clay' : 'mt-1 text-soft'}>
+          {!result ? 'Confira se o site está conseguindo cobrar pela Sync Pay.'
+            : !result.ok ? `Sem conexão: ${result.detail}`
+              : missing ? 'Conectado, mas os avisos de pagamento estão desligados.' : 'Funcionando, com os avisos de pagamento ligados.'}
+        </p>
+        {help && <p className="mt-1">{help}</p>}
+        {missing && <p className="mt-1">Sem os avisos, o plano só é liberado alguns minutos depois do Pix, e se a pessoa estiver na tela de pagamento.</p>}
+      </div>
+      <button onClick={() => void run(!!missing)} disabled={busy} className={`btn !px-5 !py-2.5 ${missing ? 'btn-ink' : 'btn-line'}`}>
+        {busy ? 'Um instante…' : missing ? 'Ligar avisos' : 'Testar pagamento'}
+      </button>
     </section>
   )
 }

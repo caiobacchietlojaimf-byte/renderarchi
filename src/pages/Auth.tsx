@@ -32,7 +32,7 @@ export default function Auth() {
   const param = params.get('modo') ?? ''
   const mode: Mode = param in COPY ? (param as Mode) : 'entrar'
   const wanted = usePlans().find((plan) => plan.id === params.get('plano'))
-  const after = wanted ? `/app/planos?plano=${wanted.id}` : keptPrint() ? '/app/render' : '/app'
+  const after = wanted ? `/app/pagamento/${wanted.id}` : keptPrint() ? '/app/render' : '/app'
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')

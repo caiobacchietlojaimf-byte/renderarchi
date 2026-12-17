@@ -84,17 +84,21 @@ export const deleteAccount = () => call<{ deleted: boolean }>('/api/account', 'D
 export interface Order {
   id: string
   number: number
+  plan_id: string
   plan_name: string
   images: number | null
   price_cents: number
   status: 'pendente' | 'pago' | 'cancelado' | 'reembolsado'
   created_at: string
 }
-export const createOrder = (plan: string) => call<{ id: string }>('/api/orders', 'POST', { plan })
+/** Registra o pedido e gera o Pix. `fresh` pede um código novo no lugar do que está em aberto. */
+export const createPayment = (payment: { plan: string; name: string; document: string; fresh: boolean }) =>
+  call<{ id: string; code: string }>('/api/orders', 'POST', payment)
+export const readPayment = (id: string) => call<{ status: Order['status']; code: string | null }>(`/api/orders?id=${id}`)
 export const cancelOrder = (id: string) => call<{ done: boolean }>('/api/orders', 'DELETE', { id })
 /** Pedidos da própria conta. Vazio também quando o banco ainda não tem a tabela. */
 export async function listOrders(): Promise<Order[]> {
-  const { data } = await supabase.from('orders').select('id, number, plan_name, images, price_cents, status, created_at')
+  const { data } = await supabase.from('orders').select('id, number, plan_id, plan_name, images, price_cents, status, created_at')
     .order('created_at', { ascending: false }).limit(24)
   return data ?? []
 }

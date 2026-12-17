@@ -9,7 +9,7 @@ function devApi(): Plugin {
     configureServer(server) {
       Object.assign(process.env, loadEnv('development', process.cwd(), ''))
       server.middlewares.use(async (req, res, next) => {
-        const route = req.url?.match(/^\/api\/(renders?|account|admin|orders)(?:\?|$)/)?.[1]
+        const route = req.url?.match(/^\/api\/(renders?|account|admin|orders|syncpay)(?:\?|$)/)?.[1]
         if (!route) return next()
         const chunks: Uint8Array[] = []
         for await (const chunk of req) chunks.push(chunk as Uint8Array)
@@ -22,7 +22,7 @@ function devApi(): Plugin {
         const response: Response = await handler(
           new Request(`http://localhost${req.url}`, {
             method: req.method,
-            headers: { authorization: req.headers.authorization ?? '' },
+            headers: { authorization: req.headers.authorization ?? '', 'x-syncpay-signature': String(req.headers['x-syncpay-signature'] ?? '') },
             body: chunks.length ? Buffer.concat(chunks) : undefined,
           }),
         )
