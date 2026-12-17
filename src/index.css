@@ -79,11 +79,12 @@ button:not(:disabled), [role='button'], summary { cursor: pointer; }
   .frame::after { transform: scaleX(-1); }
 }
 
-.compare { --x: 50%; position: relative; overflow: hidden; user-select: none; }
+.compare { --x: 50%; position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; cursor: ew-resize; touch-action: pan-y; }
+.compare img { pointer-events: none; -webkit-touch-callout: none; }
 .compare > .over { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
 .compare > input {
   position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
-  opacity: 0; cursor: ew-resize; touch-action: pan-y;
+  opacity: 0; pointer-events: none;
 }
 .compare > .bar {
   position: absolute; inset-block: 0; left: var(--x); width: 2px; margin-left: -1px;

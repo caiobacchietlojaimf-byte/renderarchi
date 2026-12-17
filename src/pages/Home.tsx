@@ -11,7 +11,7 @@ import { keepPrint } from '../lib/print'
 import { useSession } from '../lib/useSession'
 
 // Em tela em pé, a capa 16:9 cobre a altura e fica mais larga que a janela.
-const HERO_SIZES = 'max(100vw, 178vh)'
+const HERO_SIZES = '(min-width: 1024px) max(100vw, 178vh), max(100vw, 100vh)'
 
 const NAV = [
   ['#projetos', 'Projetos'],
@@ -86,33 +86,36 @@ function Hero() {
   return (
     <section className="relative bg-ink text-white">
       <Compare
-        className="h-[max(100svh,640px)] [--knob:38%]" start={46} tags={false}
+        className="h-[max(39svh,250px)] sm:h-[max(54svh,320px)] [--knob:50%] [--tag:calc(100%_-_2.5rem)] lg:h-[max(100svh,640px)] lg:[--knob:38%] lg:[&_.tag]:hidden" start={46}
         label="Comparar o print do modelo com o render"
-        before={<Scene name="casa-print" alt="Print do modelo 3D de uma casa com piscina" eager sizes={HERO_SIZES} className="object-[42%_50%]" />}
+        before={<Scene name="casa-print" alt="Print do modelo 3D de uma casa com piscina" eager sizes={HERO_SIZES} className="object-[46%_50%] lg:object-[42%_50%]" />}
         after={seen.map((id) => (
           <div key={id} className={`absolute inset-0 transition-opacity duration-700 ${id === light ? 'opacity-100' : 'opacity-0'}`} aria-hidden={id !== light}>
-            <Scene name={`casa-${id}`} alt={`A mesma casa em render fotorrealista, luz: ${lightLabel(id)}`} eager sizes={HERO_SIZES} className="object-[42%_50%]" />
+            <Scene name={`casa-${id}`} alt={`A mesma casa em render fotorrealista, luz: ${lightLabel(id)}`} eager sizes={HERO_SIZES} className="object-[46%_50%] lg:object-[42%_50%]" />
           </div>
         ))}
       />
-      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(10_10_10/.92)_0%,rgb(10_10_10/.7)_32%,transparent_62%),linear-gradient(to_bottom,rgb(10_10_10/.6),transparent_22%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgb(10_10_10/.6),transparent_7rem)] lg:bg-[linear-gradient(to_top,rgb(10_10_10/.92)_0%,rgb(10_10_10/.7)_32%,transparent_62%),linear-gradient(to_bottom,rgb(10_10_10/.6),transparent_22%)]" />
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-[1600px] flex-col gap-8 px-5 pb-8 sm:px-8 sm:pb-11 lg:flex-row lg:items-end lg:justify-between">
+      <div className="pointer-events-none relative mx-auto flex max-w-[1600px] flex-col gap-5 px-5 pb-9 sm:gap-7 sm:pb-10 sm:px-8 lg:absolute lg:inset-x-0 lg:bottom-0 lg:gap-8 lg:pb-11 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="title text-[clamp(2.8rem,8.6vw,8.25rem)] leading-[.86]">Seu modelo,<br />fotografado.</h1>
-          <p className="mt-5 max-w-[34rem] text-lg leading-relaxed text-white/85">
+          <h1 className="title text-[clamp(2.6rem,12.6vw,5.5rem)] lg:text-[clamp(2.8rem,8.6vw,8.25rem)] leading-[.86]">Seu modelo,<br />fotografado.</h1>
+          <p className="mt-3 max-w-[34rem] text-base leading-normal sm:mt-4 sm:text-[17px] sm:leading-relaxed text-white/85 lg:mt-5 lg:text-lg">
             Envie o print do SketchUp e receba a imagem realista do projeto, com a mesma câmera e a mesma geometria.
           </p>
-          <div className="pointer-events-auto mt-7 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <Link to="/upload" className="btn btn-light !px-8 !py-4">Enviar meu print <ArrowRight className="size-5" /></Link>
-            <span className="text-[15px] text-white/80">3 renders grátis, sem cartão</span>
+          <div className="pointer-events-auto mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-6 lg:mt-7">
+            <Link to="/upload" className="btn btn-light !px-8 !py-4 max-sm:w-full">Enviar meu print <ArrowRight className="size-5" /></Link>
+            <span className="text-[15px] text-white/80 max-sm:w-full max-sm:text-center">3 renders grátis, sem cartão</span>
           </div>
         </div>
-        <div className="pointer-events-auto flex max-w-full gap-1 self-start overflow-x-auto [scrollbar-width:none] rounded-full bg-black/55 p-1.5 backdrop-blur lg:self-end" role="group" aria-label="Luz do render">
+        {/* No celular, miniaturas da casa em cada luz; no computador, a barra sobre a foto. */}
+        <div className="pointer-events-auto order-first mt-4 grid grid-cols-5 gap-2 sm:max-w-[34rem] sm:gap-3 lg:order-none lg:mt-0 lg:flex lg:max-w-none lg:gap-1 lg:self-end lg:rounded-full lg:bg-black/55 lg:p-1.5 lg:backdrop-blur" role="group" aria-label="Luz do render">
           {LIGHTS.map(({ id, label }) => (
-            <button key={id} onClick={() => pick(id)} aria-pressed={id === light}
-              className={`rounded-full px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors ${id === light ? 'bg-white text-ink' : 'text-white/85 hover:text-white'}`}>
-              {label}
+            <button key={id} onClick={() => pick(id)} aria-pressed={id === light} aria-label={label}
+              className={`min-w-0 text-xs font-medium whitespace-nowrap transition-colors sm:text-sm lg:rounded-full lg:px-4 lg:py-2 ${id === light ? 'text-white lg:bg-white lg:text-ink' : 'text-white/65 lg:text-white/85 lg:hover:text-white'}`}>
+              <img src={`/cenas/casa-${id}-mini.webp`} alt="" width={240} height={180}
+                className={`aspect-[4/3] w-full rounded-lg object-cover transition duration-300 lg:hidden ${id === light ? 'ring-2 ring-white ring-offset-2 ring-offset-ink' : 'opacity-60'}`} />
+              <span className="mt-2 block lg:mt-0">{id === 'dourada' ? <><span className="lg:hidden">Tarde</span><span className="hidden lg:inline">{label}</span></> : label}</span>
             </button>
           ))}
         </div>
@@ -263,7 +266,7 @@ function Footer() {
     <footer className="bg-ink text-sheet">
       <div className="wrap flex flex-col items-start justify-between gap-10 py-24 md:flex-row md:items-end lg:py-32">
         <h2 className="title max-w-[11ch] text-[clamp(2.8rem,7vw,6.25rem)]">Mostre o projeto pronto.</h2>
-        <Link to="/upload" className="btn btn-light !px-8 !py-4">Enviar meu print <ArrowRight className="size-5" /></Link>
+        <Link to="/upload" className="btn btn-light !px-8 !py-4 max-sm:w-full">Enviar meu print <ArrowRight className="size-5" /></Link>
       </div>
       <div className="border-t border-white/15">
         <div className="wrap flex flex-wrap items-center justify-between gap-5 py-7 text-[15px] text-white/70">
