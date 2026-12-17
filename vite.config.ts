@@ -36,4 +36,10 @@ function devApi(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), devApi()],
+  build: {
+    // sketchup.html é o painel do plugin e roda no navegador embutido do SketchUp, que é mais antigo.
+    target: ['chrome88', 'edge88', 'firefox90', 'safari15'],
+    cssTarget: ['chrome111', 'edge111', 'firefox114', 'safari16.4'],
+    rolldownOptions: { input: ['index.html', 'sketchup.html'] },
+  },
 })

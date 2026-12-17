@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { adjustCredits, blockUser, giftPlan, readPlans, type AdminPlan, type AdminUser } from '../../lib/admin'
+import { creditCount } from '../../lib/plans'
 import { Confirm, Failure } from '../parts'
 import { useStudio } from '../store'
 import { Cell, Listing, shortDate, useList } from './list'
@@ -10,7 +11,7 @@ export default function Users() {
   const [plans, setPlans] = useState<AdminPlan[]>([])
   const [openId, setOpenId] = useState('')
   useEffect(() => {
-    readPlans().then((data) => setPlans(data.items), () => {})
+    readPlans().then((data) => setPlans(data.items.filter((plan) => plan.kind === 'plano')), () => {})
   }, [])
 
   return (
@@ -30,7 +31,7 @@ export default function Users() {
                 ].filter(Boolean).join(', ')}
               </p>
             </div>
-            <Cell label="Créditos">{user.unlimited ? 'Sem limite' : user.balance}</Cell>
+            <Cell label="Créditos">{user.unlimited ? 'Sem limite' : creditCount(user.balance)}</Cell>
             <Cell label="Imagens">{user.used}</Cell>
             <Cell label="Último acesso">{shortDate(user.lastSeen)}</Cell>
             <button className="btn btn-line !px-4 !py-2.5" aria-expanded={openId === user.id} onClick={() => setOpenId(openId === user.id ? '' : user.id)}>Gerenciar</button>
@@ -76,7 +77,7 @@ function Manage({ user, plans, self, onDone }: { user: AdminUser; plans: AdminPl
     void run(async () => {
       const { balance } = await adjustCredits(user.id, remove ? -amount : amount)
       form.reset()
-      return `Saldo atualizado para ${balance}.`
+      return `Saldo atualizado para ${balance.toLocaleString('pt-BR')} créditos.`
     })
   }
   const gift = (event: FormEvent<HTMLFormElement>) => {
@@ -101,7 +102,7 @@ function Manage({ user, plans, self, onDone }: { user: AdminUser; plans: AdminPl
         <form onSubmit={credit} className="grid content-start gap-2">
           <label htmlFor={`creditos-${user.id}`} className="font-medium">Créditos</label>
           <div className="flex flex-wrap gap-2.5">
-            <input id={`creditos-${user.id}`} name="amount" type="number" min={1} max={10000} step={1} required className="field !w-32 !bg-lift !py-2.5" placeholder="Quantos" />
+            <input id={`creditos-${user.id}`} name="amount" type="number" min={10} max={100000} step={10} required className="field !w-32 !bg-lift !py-2.5" placeholder="Quantos" />
             <button name="action" value="somar" disabled={busy} className="btn btn-ink !px-5 !py-2.5">Adicionar</button>
             <button name="action" value="tirar" disabled={busy} className="btn btn-line !px-5 !py-2.5">Tirar</button>
           </div>

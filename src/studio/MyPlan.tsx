@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { cancelOrder, listOrders, type Order } from '../lib/api'
-import { money } from '../lib/plans'
-import { CreditBar, credits, Failure, longDate } from './parts'
+import { credits, money, type Plan } from '../lib/plans'
+import { CreditBar, Failure, longDate } from './parts'
 import { useStudio } from './store'
 
 const STATUS = { pendente: 'Aguardando pagamento', pago: 'Pago', cancelado: 'Cancelado', reembolsado: 'Reembolsado' }
+
+/** Como o item comprado aparece escrito: "Plano Pro" ou "300 créditos". */
+export const itemName = (kind: Plan['kind'], name: string) => (kind === 'avulso' ? name : `Plano ${name}`)
 
 export function useOrders() {
   const [orders, setOrders] = useState<Order[]>([])
@@ -33,8 +36,8 @@ export function PendingOrder({ order, reload }: { order: Order; reload: () => Pr
   return (
     <section role="status" className="mb-5 flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-ink p-6">
       <div className="max-w-[44rem]">
-        <h2 className="text-xl font-semibold">Pedido {order.number}: plano {order.plan_name}, {money(order.price_cents)}</h2>
-        <p className="mt-1.5 leading-relaxed text-soft">Falta o pagamento. O plano começa assim que o Pix entrar.</p>
+        <h2 className="text-xl font-semibold">Pedido {order.number}: {itemName(order.kind, order.plan_name)}, {money(order.price_cents)}</h2>
+        <p className="mt-1.5 leading-relaxed text-soft">Falta o pagamento. Assim que o Pix entrar, tudo é liberado sozinho.</p>
         <Failure>{error}</Failure>
       </div>
       <div className="flex flex-wrap gap-3">
@@ -68,7 +71,7 @@ export function OrderList({ orders }: { orders: Order[] }) {
     <ul className="divide-y divide-line rounded-2xl border border-line">
       {orders.map((order) => (
         <li key={order.id} className="grid grid-cols-2 gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[1fr_1fr_1fr_auto]">
-          <span className="font-medium">Plano {order.plan_name}</span>
+          <span className="font-medium">{itemName(order.kind, order.plan_name)}</span>
           <span className="tabular-nums max-sm:text-right">{order.price_cents ? money(order.price_cents) : 'Cortesia'}</span>
           <span className="text-soft">{longDate(order.created_at)}</span>
           <span className="text-right">{STATUS[order.status]}</span>

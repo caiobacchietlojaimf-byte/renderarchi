@@ -6,7 +6,8 @@ import { extraLabel } from '../lib/extras'
 import { download, downloadBeforeAfter, renderName } from '../lib/files'
 import { lightLabel, type LightId } from '../lib/lights'
 import Generating from './Generating'
-import { Confirm, credits, ExtrasPicker, Failure, LightPicker, Notes } from './parts'
+import { credits } from '../lib/plans'
+import { Confirm, ExtrasPicker, Failure, LightPicker, Notes } from './parts'
 import { RenderStage } from './Stage'
 import { useStudio } from './store'
 
@@ -149,7 +150,7 @@ function Detail({ render }: { render: Render }) {
       </div>
       {removing && (
         <Confirm
-          title="Excluir este render?" text="A imagem e o print são apagados de vez. O crédito usado não volta." action="Excluir"
+          title="Excluir este render?" text="A imagem e o print são apagados de vez. Os créditos usados não voltam." action="Excluir"
           onClose={() => setRemoving(false)}
           onConfirm={async () => {
             await deleteRenders([render.id])

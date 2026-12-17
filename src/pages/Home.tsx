@@ -33,6 +33,7 @@ export default function Home() {
         <Pricing />
         <Manifesto />
         <Steps />
+        <SketchUp />
         <Cinema />
         <Questions />
       </main>
@@ -191,8 +192,8 @@ function Pricing() {
     <section id="planos" className="border-t border-line bg-[radial-gradient(var(--color-line)_1.2px,transparent_1.2px)] bg-[size:26px_26px] py-24 lg:py-32">
       <div className="wrap">
         <div className="mx-auto mb-14 max-w-[46rem] text-center lg:mb-20">
-          <h2 className="title text-[clamp(2.4rem,4.6vw,4rem)]">Escolha pelo número de imagens.</h2>
-          <p className="mt-5 text-lg leading-relaxed text-soft">Planos mensais. Comece com 3 renders grátis e assine quando precisar de mais.</p>
+          <h2 className="title text-[clamp(2.4rem,4.6vw,4rem)]">Escolha quantos créditos você precisa.</h2>
+          <p className="mt-5 text-lg leading-relaxed text-soft">Cada imagem usa 10 créditos. Comece com 3 renders grátis e assine quando precisar de mais.</p>
         </div>
         <PlanCards plans={plans} action={(plan, className) => (
           <Link to={session ? `/app/pagamento/${plan.id}` : `/auth?modo=criar&plano=${plan.id}`} className={className}>Assinar {plan.name}</Link>
@@ -246,6 +247,21 @@ function Steps() {
   )
 }
 
+function SketchUp() {
+  return (
+    <section id="sketchup" className="wrap pb-24 lg:pb-32">
+      <div className="grid items-end gap-10 overflow-hidden rounded-3xl bg-sheet px-6 pt-12 sm:px-12 lg:grid-cols-[7fr_5fr] lg:pt-16">
+        <div className="lg:pb-16">
+          <h2 className="title max-w-[12ch] text-[clamp(2.4rem,4.6vw,4rem)]">Ou renderize dentro do SketchUp.</h2>
+          <p className="mt-6 max-w-[32rem] text-lg leading-relaxed text-soft">Com o plugin, você captura a vista ou as cenas salvas do modelo, escolhe a luz e recebe o render sem exportar nada. A conta e os créditos são os mesmos do site.</p>
+          <Link to="/app/plugin" className="btn btn-ink mt-8">Baixar o plugin <ArrowRight className="size-5" /></Link>
+        </div>
+        <img src="/cenas/plugin-painel.webp" width={880} height={1760} loading="lazy" alt="Painel do RenderAI no SketchUp" className="mx-auto h-[420px] w-full max-w-[380px] rounded-t-2xl border border-b-0 border-line object-cover object-top shadow-[0_20px_60px_rgb(0_0_0/.14)] lg:h-[520px]" />
+      </div>
+    </section>
+  )
+}
+
 function Cinema() {
   return (
     <section className="relative h-[min(100svh,56.25vw)] min-h-[520px] overflow-hidden bg-ink text-white">
@@ -265,8 +281,8 @@ function Cinema() {
 const QUESTIONS = [
   ['O render muda o meu projeto?', 'A imagem é gerada para manter câmera, volumes, móveis e cores do print. Como é uma inteligência artificial, pequenos detalhes podem variar. Use o comparador para conferir antes de apresentar.'],
   ['Qual print funciona melhor?', 'Uma captura nítida, com as texturas aplicadas e sem menus por cima. Quanto mais claro o modelo estiver no print, mais fiel fica o render.'],
-  ['O que está incluído no teste?', 'Três renders por conta, sem cartão. Se uma geração falhar, o crédito volta sozinho.'],
-  ['Como funcionam os planos?', 'São mensais e pagos por Pix, sem renovação automática. As imagens entram na conta quando o pagamento é confirmado, e as que sobrarem no fim do mês continuam com você. No plano sem limite, você gera quantas quiser enquanto ele estiver ativo, duas por vez.'],
+  ['O que está incluído no teste?', 'Três renders por conta, sem cartão. Se uma geração falhar, os créditos voltam sozinhos.'],
+  ['Como funcionam os planos?', 'São mensais e pagos por Pix, sem renovação automática. Cada imagem usa 10 créditos. Eles entram na conta quando o pagamento é confirmado, e os que sobrarem no fim do mês continuam com você. No plano sem limite, você gera quantas quiser enquanto ele estiver ativo, duas por vez.'],
   ['Quem vê as minhas imagens?', 'Seus prints e renders ficam guardados na sua conta, em armazenamento privado. Para gerar a imagem, o print é enviado ao serviço de inteligência artificial que usamos.'],
 ]
 

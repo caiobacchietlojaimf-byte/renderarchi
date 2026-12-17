@@ -15,6 +15,7 @@ const ProjectPage = lazy(() => import('./studio/Projects').then((module) => ({ d
 const Plans = lazy(() => import('./studio/Plans'))
 const Checkout = lazy(() => import('./studio/Checkout'))
 const AdminPanel = lazy(() => import('./studio/admin/Admin'))
+const Plugin = lazy(() => import('./studio/Plugin'))
 const Settings = lazy(() => import('./studio/Settings'))
 
 // Porta de entrada do site: quem não tem conta cria uma, quem tem vai direto gerar.
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="imagem/:id" element={<ImagePage />} />
           <Route path="projetos" element={<Projects />} />
           <Route path="projetos/:id" element={<ProjectPage />} />
+          <Route path="plugin" element={<Plugin />} />
           <Route path="planos" element={<Plans />} />
           <Route path="pagamento/:plan" element={<Checkout />} />
           <Route path="admin/:area?" element={<AdminPanel />} />

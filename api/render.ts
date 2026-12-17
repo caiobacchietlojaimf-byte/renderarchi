@@ -97,7 +97,7 @@ export const POST = (request: Request) =>
         // O limite diário também chega como 429, mas esperar alguns segundos não resolve.
         throw response.status === 429 && job.code !== 'daily_limit'
           ? new HttpError(429, 'O gerador está ocupado. Vamos tentar de novo em instantes.')
-          : new HttpError(502, 'O gerador está indisponível. Seu crédito foi devolvido.')
+          : new HttpError(502, 'O gerador está indisponível. Seus créditos foram devolvidos.')
       }
       const updated = await db.from('renders').update({ job_id: job.id }).eq('id', id)
       if (updated.error) throw updated.error
@@ -134,14 +134,14 @@ export const GET = (request: Request) =>
 
     const wait = () =>
       Date.now() - Date.parse(render.created_at) > STALE_MS
-        ? fail('O render demorou demais. Seu crédito foi devolvido.')
+        ? fail('O render demorou demais. Seus créditos foram devolvidos.')
         : { status: 'processing' }
     if (!render.job_id) return wait()
 
     const response = await videoApi(`/v1/images/${render.job_id}`)
     if (!response.ok) return wait()
     const job = await response.json()
-    if (job.status === 'failed') return fail('Não conseguimos gerar esta cena. Seu crédito foi devolvido.')
+    if (job.status === 'failed') return fail('Não conseguimos gerar esta cena. Seus créditos foram devolvidos.')
     if (job.status !== 'done') return wait()
 
     const file = await videoApi(`/v1/images/${render.job_id}/download`)

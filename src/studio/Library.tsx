@@ -55,7 +55,7 @@ function Fresh({ renders, failed, onClose }: { renders: Render[]; failed: number
           </div>
         )}
       </div>
-      {failed > 0 && <p className="mt-4 text-soft">{failed === 1 ? 'Uma versão falhou' : `${failed} versões falharam`} e o crédito voltou.</p>}
+      {failed > 0 && <p className="mt-4 text-soft">{failed === 1 ? 'Uma versão falhou' : `${failed} versões falharam`} e os créditos voltaram.</p>}
       <div className="mt-3 empty:hidden"><Failure>{error}</Failure></div>
     </section>
   )

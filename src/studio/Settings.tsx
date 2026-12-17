@@ -153,16 +153,16 @@ function MyPlan() {
       <PlanSummary />
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
         {paid && !pending && <Link to={`/app/pagamento/${usage.plan}`} className="btn btn-ink !px-5 !py-3">Renovar por mais um mês</Link>}
-        <Link to="/app/planos" className={`btn !px-5 !py-3 ${paid || pending ? 'btn-line' : 'btn-ink'}`}>{paid ? 'Trocar de plano' : 'Ver planos'}</Link>
+        <Link to="/app/planos" className={`btn !px-5 !py-3 ${paid || pending ? 'btn-line' : 'btn-ink'}`}>{paid ? (usage.unlimited ? 'Trocar de plano' : 'Comprar créditos ou trocar de plano') : 'Ver planos'}</Link>
       </div>
       <p className="mt-5 max-w-[46rem] leading-relaxed text-soft">
         {paid
           ? 'Não há cobrança automática. Se você não renovar, a conta volta para o plano Grátis no fim do período, com seus renders guardados.'
-          : 'Cada render ou ajuste usa 1 crédito. Se a geração falhar, ele volta.'}
+          : 'Cada render ou ajuste usa 10 créditos. Se a geração falhar, eles voltam.'}
       </p>
       <section className="mt-12">
         <h2 className="mb-4 text-2xl font-semibold">Pedidos</h2>
-        {orders.length ? <OrderList orders={orders} /> : loaded && <p className="text-soft">Seus pedidos de plano aparecem aqui.</p>}
+        {orders.length ? <OrderList orders={orders} /> : loaded && <p className="text-soft">Suas compras aparecem aqui.</p>}
       </section>
     </>
   )

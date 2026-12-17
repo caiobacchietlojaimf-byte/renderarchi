@@ -7,7 +7,8 @@ import { lightLabel, type LightId } from '../lib/lights'
 import { readPrefs } from '../lib/prefs'
 import { keepPrint, keptPrint, type Print } from '../lib/print'
 import Generating from './Generating'
-import { credits, ExtrasPicker, Failure, LightPicker, MoreDetails, Notes, PageHead, ProjectField, useProjectChoice } from './parts'
+import { credits } from '../lib/plans'
+import { ExtrasPicker, Failure, LightPicker, MoreDetails, Notes, PageHead, ProjectField, useProjectChoice } from './parts'
 import { useStudio } from './store'
 
 const STATUS = { waiting: 'na fila', sending: 'enviando', running: 'gerando', done: 'pronto', failed: 'falhou' }
@@ -131,8 +132,8 @@ export default function NewRender() {
           </button>
           <p className="mt-3 text-center text-[15px] text-soft">
             {short
-              ? `Você tem ${credits(room)} e esta cena usa ${lights.length}.`
-              : !print ? 'Envie um print para começar.' : usage.unlimited ? 'Seu plano não tem limite de imagens.' : `Usa ${credits(lights.length)}. Se falhar, ${lights.length > 1 ? 'eles voltam' : 'ele volta'}.`}
+              ? `Você tem ${credits(room)} e esta cena usa ${credits(lights.length)}.`
+              : !print ? 'Envie um print para começar.' : usage.unlimited ? 'Seu plano não tem limite de imagens.' : `Usa ${credits(lights.length)}. Se falhar, eles voltam.`}
           </p>
         </div>
       </div>

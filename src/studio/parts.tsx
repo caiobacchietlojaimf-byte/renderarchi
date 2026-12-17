@@ -5,6 +5,7 @@ import { createProject, deleteRenders, organize, type Render } from '../lib/api'
 import { EXTRAS } from '../lib/extras'
 import { renderName } from '../lib/files'
 import { LIGHTS, lightLabel, type LightId } from '../lib/lights'
+import { creditCount } from '../lib/plans'
 import { useStudio } from './store'
 
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
@@ -21,7 +22,6 @@ export function Failure({ children }: { children: ReactNode }) {
 }
 
 export const longDate = (date: string) => new Date(date).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
-export const credits = (amount: number) => `${amount} ${amount === 1 ? 'crédito' : 'créditos'}`
 
 /** Quanto do total recebido ainda está disponível. */
 export function CreditBar({ onDark }: { onDark?: boolean }) {
@@ -35,7 +35,7 @@ export function CreditBar({ onDark }: { onDark?: boolean }) {
       <div className={`h-2 overflow-hidden rounded-full ${onDark ? 'bg-white/20' : 'bg-line'}`}>
         <div className={`h-full rounded-full ${onDark ? 'bg-white' : 'bg-ink'} transition-[width] duration-500`} style={{ width: `${total ? ((balance ?? 0) / total) * 100 : 0}%` }} />
       </div>
-      <p className={`mt-2 text-[15px] tabular-nums ${onDark ? 'text-white/80' : 'text-soft'}`}>{usage.used} {usage.used === 1 ? 'usado' : 'usados'} de {total}</p>
+      <p className={`mt-2 text-[15px] tabular-nums ${onDark ? 'text-white/80' : 'text-soft'}`}>{creditCount(usage.used)} usados de {creditCount(total)}</p>
     </div>
   )
 }
@@ -236,7 +236,7 @@ function RenderMenu({ render }: { render: Render }) {
       )}
       {dialog === 'excluir' && (
         <Confirm
-          title="Excluir este render?" text="A imagem e o print são apagados de vez. O crédito usado não volta." action="Excluir" onClose={() => setDialog(null)}
+          title="Excluir este render?" text="A imagem e o print são apagados de vez. Os créditos usados não voltam." action="Excluir" onClose={() => setDialog(null)}
           onConfirm={async () => patchRenders((await deleteRenders([render.id])).deleted, null)}
         />
       )}

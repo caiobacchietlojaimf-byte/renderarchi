@@ -115,7 +115,7 @@ export default function Generating({ image, status, since, detail }: {
           ? 'Começa assim que abrir uma vaga. Mantenha esta aba aberta.'
           : seconds < 90
             ? 'Costuma levar cerca de um minuto. Se quiser, continue usando o site: o render vai para a biblioteca.'
-            : 'Está demorando mais que o normal. Se a geração falhar, o crédito volta sozinho.'}
+            : 'Está demorando mais que o normal. Se a geração falhar, os créditos voltam sozinhos.'}
       </p>
     </section>
   )

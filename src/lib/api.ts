@@ -1,3 +1,4 @@
+import type { Plan } from './plans'
 import { supabase } from './supabase'
 
 export interface Render {
@@ -86,6 +87,7 @@ export interface Order {
   number: number
   plan_id: string
   plan_name: string
+  kind: Plan['kind']
   images: number | null
   price_cents: number
   status: 'pendente' | 'pago' | 'cancelado' | 'reembolsado'
@@ -98,7 +100,7 @@ export const readPayment = (id: string) => call<{ status: Order['status']; code:
 export const cancelOrder = (id: string) => call<{ done: boolean }>('/api/orders', 'DELETE', { id })
 /** Pedidos da própria conta. Vazio também quando o banco ainda não tem a tabela. */
 export async function listOrders(): Promise<Order[]> {
-  const { data } = await supabase.from('orders').select('id, number, plan_id, plan_name, images, price_cents, status, created_at')
+  const { data } = await supabase.from('orders').select('id, number, plan_id, plan_name, kind, images, price_cents, status, created_at')
     .order('created_at', { ascending: false }).limit(24)
   return data ?? []
 }

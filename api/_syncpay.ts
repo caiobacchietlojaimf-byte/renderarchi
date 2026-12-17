@@ -68,7 +68,7 @@ export async function pixCode(db: Admin, order: string, user: string, payer: Pay
   try {
     const charge = await syncPay('/v1/cash-in', 'POST', {
       amount: open.cents / 100,
-      description: `RenderAI, plano ${open.plan}, pedido ${open.number}`,
+      description: `RenderAI, ${open.plan}, pedido ${open.number}`,
       client: payer,
     })
     if (!charge?.pix_code || !charge.identifier) throw new Refused(200, 'Resposta sem o código Pix')

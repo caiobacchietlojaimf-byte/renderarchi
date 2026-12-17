@@ -5,7 +5,8 @@ import { Link } from 'react-router-dom'
 import { baseName, downloadZip, folderName, MAX_BATCH, pickImages } from '../lib/files'
 import { lightLabel, type LightId } from '../lib/lights'
 import { readPrefs } from '../lib/prefs'
-import { credits, ExtrasPicker, Failure, LightPicker, MoreDetails, Notes, PageHead, ProjectField, useProjectChoice } from './parts'
+import { credits } from '../lib/plans'
+import { ExtrasPicker, Failure, LightPicker, MoreDetails, Notes, PageHead, ProjectField, useProjectChoice } from './parts'
 import { useStudio, type Job } from './store'
 
 export default function Batch() {

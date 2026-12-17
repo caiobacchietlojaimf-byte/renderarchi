@@ -37,7 +37,7 @@ export const POST = (request: Request) =>
     if (!name) throw new HttpError(400, 'Informe seu nome.')
     if (!isDocument(document)) throw new HttpError(400, 'Confira o CPF ou CNPJ.')
     const id = must(await db.rpc('create_order', { p_user: user.id, p_plan: text(body?.plan, 40) }))
-    if (!id) throw new HttpError(404, 'Este plano não está à venda.')
+    if (!id) throw new HttpError(404, 'Este item não está à venda para a sua conta. Créditos avulsos pedem um plano ativo com limite.')
     // O documento vai só para a Sync Pay; não é guardado aqui.
     return { id, code: await pixCode(db, id, user.id, { name, email: user.email ?? '', document }, body.fresh === true) }
   })

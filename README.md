@@ -19,6 +19,13 @@ Antes de publicar uma versão com migração nova, execute a migração.
 
 ## Planos e painel adm
 
+O saldo (`credits.balance`) e os limites são guardados em imagens; o site mostra 10 créditos por imagem (`CREDITS` em `src/lib/plans.ts` e `api/admin.ts`). Créditos avulsos são linhas de `plans` com `kind = 'avulso'`, vendidas só a quem tem plano ativo com limite.
 Planos, preços e limites ficam na tabela `plans` e são editados em `/app/admin/planos`. Quem é administrador se define só no banco (`credits.admin`).
 Assinar cria um pedido `pendente` e um código Pix na Sync Pay. O aviso assinado que chega em `/api/syncpay` ativa o plano por um mês (`settle_payment`); se ele não chegar, a tela de pagamento consulta a Sync Pay. Confirmar à mão em `/app/admin/pedidos` continua possível.
 Depois de cadastrar as credenciais, abra `/app/admin`, teste o pagamento e clique em Ligar avisos.
+
+## Plugin para SketchUp
+
+O código fica em `sketchup` e vira `public/renderai-sketchup.rbz` com `npm run plugin`. Ao mudar o Ruby, suba a versão em `sketchup/renderai.rb` e em `src/lib/plugin.ts`.
+O painel é a página `sketchup.html` (`src/plugin`), aberta do próprio site, então mudanças nele não pedem reinstalação. Ele usa CSS simples porque o navegador embutido do SketchUp pode ser antigo.
+O endereço do site está em `SITE`, em `sketchup/renderai/main.rb`. Se o domínio mudar, gere e distribua uma versão nova do plugin.

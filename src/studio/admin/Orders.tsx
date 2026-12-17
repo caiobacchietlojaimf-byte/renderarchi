@@ -1,7 +1,7 @@
 import { Check, Clock, RotateCcw, X } from 'lucide-react'
 import { useState } from 'react'
 import { settleOrder, type AdminOrder } from '../../lib/admin'
-import { money, monthly } from '../../lib/plans'
+import { credits, money } from '../../lib/plans'
 import { Confirm } from '../parts'
 import { useStudio } from '../store'
 import { Listing, useList, when } from './list'
@@ -13,9 +13,9 @@ const STATUS = {
   reembolsado: { label: 'Reembolsado', icon: RotateCcw },
 }
 const ASK = {
-  pago: { title: 'Confirmar o pagamento?', action: 'Confirmar pagamento', text: 'O Pix do site confirma sozinho. Use isto só se você recebeu por outro caminho. O plano começa agora e vale por um mês.' },
+  pago: { title: 'Confirmar o pagamento?', action: 'Confirmar pagamento', text: 'O Pix do site confirma sozinho. Use isto só se você recebeu por outro caminho. O plano ou os créditos entram na conta agora.' },
   cancelado: { title: 'Cancelar o pedido?', action: 'Cancelar pedido', text: 'O pedido sai dos pendentes. A pessoa pode pedir de novo quando quiser.' },
-  reembolsado: { title: 'Marcar como reembolsado?', action: 'Marcar reembolso', text: 'O mês do plano e as imagens deste pedido saem da conta. A devolução do dinheiro é feita por você, no painel da Sync Pay.' },
+  reembolsado: { title: 'Marcar como reembolsado?', action: 'Marcar reembolso', text: 'O que este pedido liberou sai da conta: os créditos e, se for plano, o mês. A devolução do dinheiro é feita por você, no painel da Sync Pay.' },
 }
 
 export default function Orders() {
@@ -40,7 +40,7 @@ export default function Orders() {
               </div>
               <div className="text-[15px]">
                 <p className="font-medium">{order.plan}, {order.cents ? money(order.cents) : 'cortesia'}</p>
-                <p className="text-soft">{monthly(order.images)}</p>
+                <p className="text-soft">{order.images === null ? 'Sem limite' : credits(order.images)}</p>
               </div>
               <p className="flex items-center gap-2 font-medium"><Icon className={`size-4 ${order.status === 'pago' ? 'text-ink' : 'text-soft'}`} aria-hidden="true" /> {label}</p>
               <div className="flex flex-wrap gap-2 empty:hidden xl:justify-end">
@@ -61,7 +61,7 @@ export default function Orders() {
       {ask && (
         <Confirm
           title={ASK[ask.status].title} action={ASK[ask.status].action} onClose={() => setAsk(null)}
-          text={`Pedido ${ask.order.number}, ${ask.order.email ?? 'conta excluída'}, plano ${ask.order.plan}. ${ASK[ask.status].text}`}
+          text={`Pedido ${ask.order.number}, ${ask.order.email ?? 'conta excluída'}, ${ask.order.plan}. ${ASK[ask.status].text}`}
           onConfirm={async () => {
             await settleOrder(ask.order.id, ask.status)
             await list.reload()

@@ -1,4 +1,4 @@
-import { ChevronUp, CreditCard, House, Images, Layers, LogOut, Menu, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun, X } from 'lucide-react'
+import { ChevronUp, CreditCard, House, Images, Layers, LogOut, Menu, Monitor, Moon, Puzzle, Settings, ShieldCheck, Sparkles, Sun, X } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase'
 import { setTheme, THEMES, useApplyTheme, useTheme } from '../lib/theme'
 import { useSession } from '../lib/useSession'
 import { CreditBar, Failure, useDismiss } from './parts'
+import { creditCount } from '../lib/plans'
 import { StudioProvider, useStudio } from './store'
 
 const NAV = [
@@ -14,6 +15,7 @@ const NAV = [
   { to: '/app/render', label: 'Novo render', icon: Sparkles },
   { to: '/app/massa', label: 'Render em massa', icon: Layers },
   { to: '/app/biblioteca', label: 'Biblioteca', icon: Images },
+  { to: '/app/plugin', label: 'Plugin SketchUp', icon: Puzzle },
   { to: '/app/planos', label: 'Planos', icon: CreditCard },
 ]
 
@@ -156,7 +158,7 @@ function AccountMenu({ onNavigate }: { onNavigate: () => void }) {
         <div id="menu-conta" className="absolute inset-x-0 bottom-full z-10 mb-2 rounded-2xl border border-line bg-lift p-2 shadow-[0_16px_48px_rgb(0_0_0/.2)]">
           <div className="px-3 pt-2 pb-3">
             {name !== email && <p className="mb-3 truncate text-[15px] text-soft">{email}</p>}
-            <p className="mb-3 flex items-baseline justify-between gap-3"><span className="text-soft">Créditos</span><span className="text-lg font-semibold text-ink tabular-nums">{usage.unlimited ? 'Sem limite' : balance ?? '–'}</span></p>
+            <p className="mb-3 flex items-baseline justify-between gap-3"><span className="text-soft">Créditos</span><span className="text-lg font-semibold text-ink tabular-nums">{usage.unlimited ? 'Sem limite' : balance === null ? '–' : creditCount(balance)}</span></p>
             <CreditBar />
           </div>
           <div className="grid gap-0.5 border-t border-line py-2">

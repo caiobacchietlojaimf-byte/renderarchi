@@ -1,4 +1,5 @@
 import { call, type Order } from './api'
+import type { Plan } from './plans'
 
 export interface Dashboard {
   revenue: number
@@ -52,6 +53,7 @@ export interface AdminPlan {
   active: boolean
   highlight: boolean
   sort: number
+  kind: Plan['kind']
   subscribers: number
 }
 

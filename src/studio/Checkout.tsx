@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { isDocument, maskDocument } from '../../api/_document'
 import { createPayment, readPayment } from '../lib/api'
-import { money, monthly, usePlans } from '../lib/plans'
-import { useOrders } from './MyPlan'
+import { credits, money, monthly, pictures, useOffers } from '../lib/plans'
+import { itemName, useOrders } from './MyPlan'
 import { Failure, PageHead, longDate } from './parts'
 import { useStudio } from './store'
 
@@ -21,7 +21,7 @@ export default function Checkout() {
 
 function Payment({ planId }: { planId: string }) {
   const { usage, refresh } = useStudio()
-  const plan = usePlans().find((item) => item.id === planId)
+  const plan = useOffers().find((item) => item.id === planId)
   const { loaded, load, pending } = useOrders()
   const order = pending?.plan_id === planId ? pending : undefined
   const orderId = order?.id
@@ -75,7 +75,8 @@ function Payment({ planId }: { planId: string }) {
     }
   }, [billId, paid, check])
 
-  if (paid) return <Done />
+  const avulso = (order?.kind ?? plan?.kind) === 'avulso'
+  if (paid) return <Done avulso={avulso} />
   if (!loaded || (order && !asked && !bill)) return LOADING
 
   const name = order?.plan_name ?? plan?.name
@@ -85,7 +86,7 @@ function Payment({ planId }: { planId: string }) {
     return (
       <>
         <PageHead title="Pagamento" />
-        <p className="mb-6 text-soft">Este plano não está à venda.</p>
+        <p className="mb-6 text-soft">Este item não está à venda.</p>
         <Link to="/app/planos" className="btn btn-ink">Ver planos</Link>
       </>
     )
@@ -110,23 +111,24 @@ function Payment({ planId }: { planId: string }) {
             : <Payer notice={notice} onBack={bill ? () => setFresh(false) : undefined} create={create} />}
         </section>
         <aside className="rounded-2xl border border-line p-6">
-          <h2 className="text-xl font-semibold">Plano {name}</h2>
+          <h2 className="text-xl font-semibold">{itemName(avulso ? 'avulso' : 'plano', name)}</h2>
           <p className="mt-3 text-4xl font-semibold tabular-nums">{money(cents)}</p>
           <ul className="mt-4 grid gap-1.5 text-soft">
-            <li>{monthly(images)}</li>
-            <li>Vale por um mês</li>
+            {!avulso && <li>{monthly(images)}</li>}
+            {images !== null && <li>Gera {pictures(images)}</li>}
+            <li>{avulso ? 'Somam ao saldo e não vencem' : 'Vale por um mês'}</li>
             <li>Sem cobrança automática depois</li>
           </ul>
           {usage.plan === planId && usage.planUntil && (
             <p className="mt-4 border-t border-line pt-4">Seu plano vai até {longDate(usage.planUntil)}. Este pagamento soma mais um mês.</p>
           )}
-          {usage.plan !== planId && usage.planUntil && (
+          {!avulso && usage.plan !== planId && usage.planUntil && (
             <p className="mt-4 border-t border-line pt-4">Troca o plano {usage.planName}, que iria até {longDate(usage.planUntil)}. O novo mês conta a partir do pagamento.</p>
           )}
           {pending && !order && (
-            <p className="mt-4 border-t border-line pt-4">Substitui o pedido {pending.number}, do plano {pending.plan_name}.</p>
+            <p className="mt-4 border-t border-line pt-4">Substitui o pedido {pending.number}: {itemName(pending.kind, pending.plan_name)}.</p>
           )}
-          <Link to="/app/planos" className="mt-5 inline-block font-medium underline underline-offset-4">Escolher outro plano</Link>
+          <Link to="/app/planos" className="mt-5 inline-block font-medium underline underline-offset-4">{avulso ? 'Escolher outra quantidade' : 'Escolher outro plano'}</Link>
         </aside>
       </div>
     </>
@@ -210,14 +212,14 @@ function Code({ code, onFresh }: { code: string; onFresh: () => void }) {
   )
 }
 
-function Done() {
-  const { usage } = useStudio()
+function Done({ avulso }: { avulso: boolean }) {
+  const { usage, balance } = useStudio()
   return (
     <section role="status" className="mx-auto max-w-[560px] py-14 text-center">
       <span className="mx-auto grid size-16 place-items-center rounded-full bg-ink text-sheet"><Check className="size-8" aria-hidden="true" /></span>
       <h1 className="title mt-7 text-[clamp(2.1rem,3.6vw,3rem)]">Pagamento confirmado</h1>
       <p className="mt-4 text-lg leading-relaxed text-soft">
-        {usage.planUntil ? `Plano ${usage.planName} ativo até ${longDate(usage.planUntil)}.` : 'Seu plano já está ativo.'}
+        {avulso ? `Seu saldo agora é de ${credits(balance ?? 0)}.` : usage.planUntil ? `Plano ${usage.planName} ativo até ${longDate(usage.planUntil)}.` : 'Seu plano já está ativo.'}
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
         <Link to="/app/render" className="btn btn-ink">Criar um render</Link>

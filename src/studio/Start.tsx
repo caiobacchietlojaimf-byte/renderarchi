@@ -1,6 +1,7 @@
 import { ArrowRight, FolderOpen, Sparkles, Wand2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { CreditBar, RenderGrid } from './parts'
+import { creditCount } from '../lib/plans'
 import { useStudio } from './store'
 
 const hello = () => {
@@ -16,7 +17,7 @@ export default function Start() {
   const numbers = [
     { label: 'Imagens geradas', value: usage.used, note: 'desde o começo' },
     { label: 'Imagens neste mês', value: usage.month, note: 'renders e ajustes' },
-    { label: 'Créditos devolvidos', value: usage.refunded, note: 'por falha na geração' },
+    { label: 'Créditos devolvidos', value: creditCount(usage.refunded), note: 'por falha na geração' },
     { label: 'Na biblioteca', value: `${kept}${more ? '+' : ''}`, note: 'imagens guardadas' },
   ]
   const tools = [
@@ -35,9 +36,9 @@ export default function Start() {
             <p className="text-white/80">{usage.unlimited ? 'Imagens disponíveis' : 'Créditos disponíveis'}</p>
             <p className="rounded-full border border-white/35 px-3 py-1 text-[15px] font-medium">Plano {usage.planName}</p>
           </div>
-          <p className={`mt-2 font-semibold tracking-tight tabular-nums ${usage.unlimited ? 'text-6xl' : 'text-7xl'}`}>{usage.unlimited ? 'Sem limite' : balance ?? '–'}</p>
+          <p className={`mt-2 font-semibold tracking-tight tabular-nums ${usage.unlimited ? 'text-6xl' : 'text-7xl'}`}>{usage.unlimited ? 'Sem limite' : balance === null ? '–' : creditCount(balance)}</p>
           <div className="mt-6"><CreditBar onDark /></div>
-          <div className="mt-7"><Link to="/app/planos" className="btn bg-white !px-5 !py-3 text-[#121211] hover:bg-white/85">Ver planos</Link></div>
+          <div className="mt-7"><Link to="/app/planos" className="btn bg-white !px-5 !py-3 text-[#121211] hover:bg-white/85">{usage.planUntil && !usage.unlimited ? 'Comprar créditos' : 'Ver planos'}</Link></div>
         </div>
         <dl className="grid grid-cols-2 gap-px border-t border-line bg-line xl:border-t-0 xl:border-l">
           {numbers.map(({ label, value, note }) => (
