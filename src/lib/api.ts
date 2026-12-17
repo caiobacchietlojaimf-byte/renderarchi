@@ -18,7 +18,7 @@ export interface Render {
   thumb: string | null
 }
 
-export interface Usage { plan: string; used: number; month: number; refunded: number }
+export interface Usage { plan: string; admin: boolean; used: number; month: number; refunded: number }
 
 export interface Project {
   id: string
@@ -69,6 +69,24 @@ export const listRenders = (before?: string) =>
   call<{ balance: number; usage: Usage; more: boolean; renders: Render[] }>(`/api/renders${before ? `?before=${encodeURIComponent(before)}` : ''}`)
 export const deleteRenders = (ids: string[]) => call<{ deleted: string[] }>('/api/renders', 'DELETE', { ids })
 export const deleteAccount = () => call<{ deleted: boolean }>('/api/account', 'DELETE')
+
+export interface AdminTotals { users: number; done: number; month: number; failed: number; running: number }
+export interface AdminUser {
+  id: string
+  email: string
+  name: string
+  confirmed: boolean
+  createdAt: string
+  lastSeen: string | null
+  balance: number
+  used: number
+  plan: string
+  admin: boolean
+}
+export const listUsers = (page: number) =>
+  call<{ totals: AdminTotals; more: boolean; users: AdminUser[] }>(`/api/admin?page=${page}`)
+export const adjustCredits = (userId: string, amount: number) =>
+  call<{ balance: number }>('/api/admin', 'POST', { userId, amount })
 
 // Organização: o navegador fala direto com o banco, protegido pela RLS.
 const check = ({ error }: { error: { message: string } | null }) => {

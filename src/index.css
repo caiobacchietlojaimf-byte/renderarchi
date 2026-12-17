@@ -94,22 +94,7 @@ button:not(:disabled), [role='button'], summary { cursor: pointer; }
 }
 .compare > input:focus-visible ~ .bar > span { outline: 3px solid var(--color-clay); }
 
-@keyframes scan { from { top: 0 } to { top: 100% } }
-.scan { animation: scan 2.8s ease-in-out infinite alternate; }
-
 @media (prefers-reduced-motion: reduce) {
-  /* Só a área logada usa o tema escuro; o atributo entra e sai com ela. */
-[data-theme='dark'] {
-  --color-paper: #161615;
-  --color-sheet: #21211f;
-  --color-lift: #2c2c2a;
-  --color-ink: #f1f1ee;
-  --color-soft: #a8a8a3;
-  --color-line: #3b3b38;
-  --color-clay: #e8714f;
-  color-scheme: dark;
-}
-
-html { scroll-behavior: auto; }
+  html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

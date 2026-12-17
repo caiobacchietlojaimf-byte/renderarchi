@@ -1,17 +1,20 @@
-import { Download, RefreshCw, RotateCcw, Sparkles, Wand2 } from 'lucide-react'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { ArrowLeft, RefreshCw, RotateCcw, Sparkles } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import Dropzone from '../components/Dropzone'
-import { download } from '../lib/files'
+import { extraLabel } from '../lib/extras'
 import { lightLabel, type LightId } from '../lib/lights'
 import { readPrefs } from '../lib/prefs'
 import { keepPrint, keptPrint, type Print } from '../lib/print'
+import Generating from './Generating'
 import { credits, ExtrasPicker, Failure, LightPicker, MoreDetails, Notes, PageHead, ProjectField, useProjectChoice } from './parts'
-import { RenderStage, WaitingStage } from './Stage'
 import { useStudio } from './store'
 
+const STATUS = { waiting: 'na fila', sending: 'enviando', running: 'gerando', done: 'pronto', failed: 'falhou' }
+
 export default function NewRender() {
-  const { session, balance, jobs, renders, enqueue, retry } = useStudio()
+  const navigate = useNavigate()
+  const { session, balance, jobs, enqueue, retry } = useStudio()
   const [prefs] = useState(() => readPrefs(session))
   const [print, setPrint] = useState<Print | null>(keptPrint)
   const [lights, setLights] = useState<LightId[]>([prefs.light])
@@ -20,15 +23,23 @@ export default function NewRender() {
   const [notes, setNotes] = useState(prefs.notes)
   const [name, setName] = useState('')
   const [keys, setKeys] = useState<string[]>([])
-  const [openKey, setOpenKey] = useState('')
   const [error, setError] = useState('')
   const project = useProjectChoice()
 
   const mine = jobs.filter((job) => keys.includes(job.key))
-  const shown = mine.find((job) => job.key === openKey) ?? mine[0]
-  const result = shown?.status === 'done' ? renders.find((render) => render.id === shown.renderId) : undefined
-  const busy = mine.some((job) => job.status !== 'done' && job.status !== 'failed')
+  const pending = mine.find((job) => job.status === 'running') ?? mine.find((job) => job.status === 'sending' || job.status === 'waiting')
+  const failed = mine.filter((job) => job.status === 'failed')
+  const ready = mine.flatMap((job) => (job.status === 'done' && job.renderId ? [job.renderId] : []))
+  const finished = mine.length > 0 && !pending && ready.length > 0
+  const readyKey = ready.join()
   const short = balance !== null && lights.length > balance
+
+  // Pronto: o resultado abre em destaque na biblioteca.
+  useEffect(() => {
+    if (!finished) return
+    keepPrint(null)
+    navigate('/app/biblioteca', { state: { fresh: readyKey.split(','), failed: failed.length } })
+  }, [finished, readyKey, failed.length, navigate])
 
   const choose = (next: Print | null) => {
     keepPrint(next)
@@ -42,57 +53,59 @@ export default function NewRender() {
     setError('')
     try {
       const projectId = await project.resolve()
-      const created = enqueue(lights.map((light) => ({
+      setKeys(enqueue(lights.map((light) => ({
         name: name.trim(), thumb: print.url, print, light, notes, extras, projectId,
-      })))
-      setKeys(created)
-      setOpenKey(created[0])
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      }))))
+      window.scrollTo(0, 0)
     } catch (failure) {
       setError((failure as Error).message)
     }
   }
 
+  if (pending && pending.status !== 'done' && pending.status !== 'failed') {
+    return (
+      <div className="mx-auto max-w-[1040px]">
+        <Generating
+          key={pending.key} image={print?.url} status={pending.status} since={pending.startedAt}
+          detail={[lightLabel(pending.light), ...pending.extras.map(extraLabel)].join(', ')}
+        />
+        {mine.length > 1 && (
+          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Versões pedidas">
+            {mine.map((job) => (
+              <li key={job.key} className={`rounded-full border px-4 py-2 text-[15px] ${job.key === pending.key ? 'border-ink' : 'border-line'}`}>
+                <span className="font-medium">{lightLabel(job.light)}</span> <span className="text-soft">{STATUS[job.status]}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )
+  }
+
+  if (failed.length > 0 && !finished) {
+    return (
+      <div className="mx-auto max-w-[960px]">
+        <PageHead title="Não deu certo" />
+        <div className="rounded-2xl border border-line bg-sheet p-6 sm:p-8">
+          <Failure>{failed[0].error}</Failure>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button onClick={() => failed.forEach((job) => retry(job.key))} className="btn btn-ink"><RotateCcw className="size-4" /> Tentar de novo</button>
+            <button onClick={() => setKeys([])} className="btn btn-line"><ArrowLeft className="size-4" /> Mudar as opções</button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-[960px]">
       <PageHead title="Novo render">
-        {print && !busy && <button onClick={() => choose(null)} className="btn btn-line !px-5 !py-3"><RefreshCw className="size-4" /> Enviar outro print</button>}
+        {print && <button onClick={() => choose(null)} className="btn btn-line !px-5 !py-3"><RefreshCw className="size-4" /> Enviar outro print</button>}
       </PageHead>
       <div className="grid gap-7">
-        <div className="min-w-0">
-          {!print && <Dropzone onPrint={choose} className="min-h-[min(42svh,420px)]" />}
-          {print && !shown && <img src={print.url} alt="Print enviado" className="mx-auto max-h-[52svh] w-full rounded-2xl bg-black object-contain" />}
-          {shown && result && <RenderStage render={result} />}
-          {shown && !result && shown.status !== 'failed' && (
-            <WaitingStage key={shown.key} image={print?.url} since={shown.startedAt} queued={shown.status === 'waiting'} />
-          )}
-          {shown?.status === 'failed' && (
-            <div className="grid min-h-72 place-items-center rounded-2xl border border-line p-8 text-center">
-              <div>
-                <Failure>{shown.error}</Failure>
-                <button onClick={() => retry(shown.key)} className="btn btn-ink mt-5"><RotateCcw className="size-4" /> Tentar de novo</button>
-              </div>
-            </div>
-          )}
-
-          {mine.length > 1 && (
-            <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Versões geradas">
-              {mine.map((job) => (
-                <button key={job.key} className="chip" aria-pressed={job.key === shown?.key} onClick={() => setOpenKey(job.key)}>
-                  {lightLabel(job.light)}
-                  <span className="font-normal opacity-75">{{ waiting: 'na fila', sending: 'enviando', running: 'gerando', done: 'pronto', failed: 'falhou' }[job.status]}</span>
-                </button>
-              ))}
-            </div>
-          )}
-          {result && (
-            <div className="mt-5 flex flex-wrap gap-3">
-              <button onClick={() => void download(result).catch((failure: Error) => setError(failure.message))} className="btn btn-ink"><Download className="size-5" /> Baixar imagem</button>
-              <Link to={`/app/imagem/${result.id}`} className="btn btn-line"><Wand2 className="size-5" /> Abrir e ajustar</Link>
-            </div>
-          )}
-        </div>
-
+        {print
+          ? <img src={print.url} alt="Print enviado" className="mx-auto max-h-[52svh] w-full rounded-2xl bg-black object-contain" />
+          : <Dropzone onPrint={choose} className="min-h-[min(42svh,420px)]" />}
         <LightPicker row multiple={several} value={lights} onChange={setLights} />
         <MoreDetails filled={[notes.trim(), extras.length, name.trim(), project.value, several].filter(Boolean).length}>
           <Notes value={notes} onChange={setNotes} />
@@ -113,11 +126,11 @@ export default function NewRender() {
         </MoreDetails>
         <div>
           <Failure>{error}</Failure>
-          <button onClick={() => void generate()} disabled={!print || busy || short} className="btn btn-ink w-full !py-4">
-            <Sparkles className="size-5" /> {busy ? 'Gerando…' : lights.length > 1 ? `Gerar ${lights.length} renders` : 'Gerar render'}
+          <button onClick={() => void generate()} disabled={!print || short} className="btn btn-ink w-full !py-4">
+            <Sparkles className="size-5" /> {lights.length > 1 ? `Gerar ${lights.length} renders` : 'Gerar render'}
           </button>
           <p className="mt-3 text-center text-[15px] text-soft">
-            {short && !busy
+            {short
               ? `Você tem ${credits(balance)} e esta cena usa ${lights.length}.`
               : !print ? 'Envie um print para começar.' : `Usa ${credits(lights.length)}. Se falhar, ${lights.length > 1 ? 'eles voltam' : 'ele volta'}.`}
           </p>

@@ -1,4 +1,4 @@
-import { ChevronUp, CreditCard, FolderKanban, House, Images, Layers, LogOut, Menu, Monitor, Moon, Settings, Sparkles, Sun, UserRound, X } from 'lucide-react'
+import { ChevronUp, CreditCard, House, Images, Layers, LogOut, Menu, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun, UserRound, X } from 'lucide-react'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
@@ -15,7 +15,6 @@ const NAV = [
   { to: '/app/render', label: 'Novo render', icon: Sparkles },
   { to: '/app/massa', label: 'Render em massa', icon: Layers },
   { to: '/app/biblioteca', label: 'Biblioteca', icon: Images },
-  { to: '/app/projetos', label: 'Projetos', icon: FolderKanban },
   { to: '/app/planos', label: 'Planos', icon: CreditCard },
 ]
 
@@ -157,6 +156,12 @@ function AccountMenu({ onNavigate }: { onNavigate: () => void }) {
     await supabase.auth.signOut({ scope: 'local' })
     navigate('/')
   }
+  const links = [
+    { to: '/app/planos', label: 'Créditos e planos', icon: CreditCard },
+    { to: '/app/conta', label: 'Conta', icon: UserRound },
+    { to: '/app/configuracoes', label: 'Configurações', icon: Settings },
+    ...(usage.admin ? [{ to: '/app/admin', label: 'Painel adm', icon: ShieldCheck }] : []),
+  ]
   const item = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-medium hover:bg-paper'
 
   return (
@@ -169,7 +174,7 @@ function AccountMenu({ onNavigate }: { onNavigate: () => void }) {
             <CreditBar />
           </div>
           <div className="grid gap-0.5 border-t border-line py-2">
-            {[{ to: '/app/conta', label: 'Conta', icon: UserRound }, { to: '/app/configuracoes', label: 'Configurações', icon: Settings }].map(({ to, label, icon: Icon }) => (
+            {links.map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} onClick={() => { setOpen(false); onNavigate() }} className={({ isActive }) => `${item} ${isActive ? 'bg-paper' : ''}`}>
                 <Icon className="size-[18px]" strokeWidth={1.8} /> {label}
               </NavLink>

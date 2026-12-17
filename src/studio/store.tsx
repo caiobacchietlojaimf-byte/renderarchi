@@ -58,7 +58,7 @@ export const useStudio = () => useContext(Context)!
 
 export function StudioProvider({ session, children }: { session: Session; children: ReactNode }) {
   const [balance, setBalance] = useState<number | null>(null)
-  const [usage, setUsage] = useState<Usage>({ plan: 'gratis', used: 0, month: 0, refunded: 0 })
+  const [usage, setUsage] = useState<Usage>({ plan: 'gratis', admin: false, used: 0, month: 0, refunded: 0 })
   const [renders, setRenders] = useState<Render[]>([])
   const [more, setMore] = useState(false)
   const [projects, setProjects] = useState<Project[]>([])

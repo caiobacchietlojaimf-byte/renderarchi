@@ -46,6 +46,7 @@ export const GET = (request: Request) =>
       balance: credits.data?.balance ?? 0,
       usage: {
         plan: credits.data?.plan ?? 'gratis',
+        admin: credits.data?.admin === true,
         used: credits.data?.used ?? kept.count ?? 0,
         month: recent.count ?? 0,
         refunded: refunded.count ?? 0,

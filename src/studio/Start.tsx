@@ -1,7 +1,7 @@
 import { ArrowRight, FolderOpen, Sparkles, Wand2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { planOf } from '../lib/plans'
-import { CreditBar, RenderGrid, Thumb } from './parts'
+import { CreditBar, RenderGrid } from './parts'
 import { useStudio } from './store'
 
 const hello = () => {
@@ -10,14 +10,15 @@ const hello = () => {
 }
 
 export default function Start() {
-  const { session, balance, usage, renders, projects } = useStudio()
+  const { session, balance, usage, renders, more } = useStudio()
   const first = String(session.user.user_metadata.name ?? '').trim().split(/\s+/)[0]
   const latest = renders.find((render) => render.status === 'done')
+  const kept = renders.filter((render) => render.status === 'done').length
   const numbers = [
     { label: 'Créditos usados', value: usage.used, note: 'desde o começo' },
     { label: 'Imagens neste mês', value: usage.month, note: 'renders e ajustes' },
     { label: 'Créditos devolvidos', value: usage.refunded, note: 'por falha na geração' },
-    { label: 'Projetos', value: projects.length, note: 'por obra ou cliente' },
+    { label: 'Na biblioteca', value: `${kept}${more ? '+' : ''}`, note: 'imagens guardadas' },
   ]
   const tools = [
     { to: '/app/render', icon: Sparkles, title: 'Novo render', text: 'Um print, uma luz e pronto.' },
@@ -74,31 +75,6 @@ export default function Start() {
           ? <RenderGrid renders={renders.slice(0, 8)} />
           : <p className="max-w-[34rem] leading-relaxed text-soft">Seu primeiro render aparece aqui.</p>}
       </section>
-
-      {projects.length > 0 && (
-        <section className="mt-14">
-          <div className="mb-6 flex items-baseline justify-between gap-4">
-            <h2 className="text-2xl font-semibold">Projetos</h2>
-            <Link to="/app/projetos" className="font-medium underline underline-offset-4">Ver todos</Link>
-          </div>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {projects.slice(0, 6).map((project) => {
-              const cover = renders.find((render) => render.projectId === project.id)
-              return (
-                <li key={project.id}>
-                  <Link to={`/app/projetos/${project.id}`} className="flex items-center gap-4 rounded-xl bg-sheet p-3 hover:bg-lift">
-                    {cover ? <Thumb render={cover} className="h-14 w-20 rounded-lg" /> : <span className="h-14 w-20 rounded-lg bg-line/50" />}
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{project.name}</span>
-                      {project.client && <span className="block truncate text-[15px] text-soft">{project.client}</span>}
-                    </span>
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-      )}
     </>
   )
 }

@@ -5,8 +5,9 @@ import { deleteRenders, organize, type Render } from '../lib/api'
 import { extraLabel } from '../lib/extras'
 import { download, downloadBeforeAfter, renderName } from '../lib/files'
 import { lightLabel, type LightId } from '../lib/lights'
+import Generating from './Generating'
 import { Confirm, credits, ExtrasPicker, Failure, LightPicker, Notes } from './parts'
-import { RenderStage, WaitingStage } from './Stage'
+import { RenderStage } from './Stage'
 import { useStudio } from './store'
 
 export default function ImagePage() {
@@ -75,9 +76,9 @@ function Detail({ render }: { render: Render }) {
       </div>
       <div className="mb-4 empty:hidden"><Failure>{error}</Failure></div>
 
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className={`grid gap-10 ${done ? 'xl:grid-cols-[minmax(0,1fr)_400px]' : ''}`}>
         <div className="min-w-0">
-          {done ? <RenderStage render={render} /> : <WaitingStage image={render.print} since={Date.parse(render.createdAt)} />}
+          {done ? <RenderStage render={render} /> : <Generating image={render.print} status="running" since={Date.parse(render.createdAt)} detail={lightLabel(render.light)} />}
           {children.length > 0 && (
             <ul className="mt-5 divide-y divide-line rounded-2xl border border-line" aria-label="Versões pedidas a partir desta">
               {children.map((job) => (
