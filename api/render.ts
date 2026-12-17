@@ -2,6 +2,7 @@ import {
   ASPECTS, BUCKET, HttpError, admin, buildEditPrompt, buildPrompt, cleanExtras, handle, imageFormat, isLight,
   makeJpeg, makeThumb, printPath, refusal, requireUser, resultPath, thumbPath, videoApi, type Admin,
 } from './_lib.js'
+import { fillVoid, matchColors } from './_color.js'
 
 const STALE_MS = 20 * 60 * 1000
 const MAX_BASE64 = 4_000_000
@@ -19,6 +20,23 @@ async function readSource(db: Admin, userId: string, source: string, edit: boole
   if (file.error) throw file.error
   const bytes = Buffer.from(await file.data.arrayBuffer())
   return { ...data, bytes: edit ? await makeJpeg(bytes) : bytes }
+}
+
+// Devolve ao render as cores do print. Com um pedido escrito não age, porque ele pode trocar uma cor.
+async function keepColors(db: Admin, userId: string, render: { id: string; kind: string; light: string; notes: string | null; extras: string[] | null }, bytes: Buffer) {
+  if (render.kind === 'edit' || render.notes) return null
+  try {
+    const print = await db.storage.from(BUCKET).download(printPath(userId, render.id))
+    if (print.error) throw print.error
+    const daylight = render.light === 'dia' || render.light === 'nublado'
+    const strength = daylight ? 0.85 : 0.5
+    return await matchColors(
+      Buffer.from(await print.data.arrayBuffer()), bytes, render.extras?.length ? Math.min(strength, 0.5) : strength, !daylight,
+    )
+  } catch (failure) {
+    console.error('Cores', failure)
+    return null
+  }
 }
 
 export const POST = (request: Request) =>
@@ -62,12 +80,13 @@ export const POST = (request: Request) =>
 
     let reason = 'Falha interna ao iniciar.'
     try {
+      const sent = edit ? image : (await fillVoid(bytes)).toString('base64')
       const response = await videoApi('/v1/images', {
         method: 'POST',
         body: JSON.stringify({
           prompt: edit ? buildEditPrompt(notes) : buildPrompt(light, notes, extras),
           aspect_ratio: aspect,
-          images: [{ mime_type: 'image/jpeg', data_base64: image, filename: 'print.jpg' }],
+          images: [{ mime_type: 'image/jpeg', data_base64: sent, filename: 'print.jpg' }],
         }),
       })
       const job = await response.json().catch(() => ({}))
@@ -126,9 +145,10 @@ export const GET = (request: Request) =>
 
     const file = await videoApi(`/v1/images/${render.job_id}/download`)
     if (!file.ok) return wait()
-    const bytes = Buffer.from(await file.arrayBuffer())
+    const original = Buffer.from(await file.arrayBuffer())
+    if (!imageFormat(original)) return wait()
+    const bytes = await keepColors(db, user.id, render, original) ?? original
     const format = imageFormat(bytes)
-    if (!format) return wait()
     const bucket = db.storage.from(BUCKET)
     const [saved, thumb] = await Promise.all([
       bucket.upload(resultPath(user.id, id), bytes, { contentType: `image/${format}`, upsert: true }),

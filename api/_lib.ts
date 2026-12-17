@@ -6,41 +6,46 @@ export const BUCKET = 'renders'
 export const ASPECTS = ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9']
 
 const LIGHTS: Record<string, string> = {
-  dia: 'clear morning sun from one side at about 35 degrees, so one face of the building is sunlit and the other is in cool open shade; overhangs and trees cast well-defined shadows; pale blue sky with a few thin high clouds; interiors naturally darker than outside.',
+  dia: 'clear morning sun from one side, one face sunlit and the other in cool open shade, well-defined shadows, pale blue sky with a few thin clouds. Indoors, daylight enters through the existing openings and existing lamps have a small warm glow.',
   dourada:
-    'late golden hour, minutes before sunset: the sun is very low and strongly orange, warm light rakes sideways across the facade or through the windows, very long soft shadows, sky fading from pale blue to glowing orange near the horizon, overall warm amber tone.',
+    'late golden hour: very low sun, warm light raking sideways across the facade or through the openings, very long soft shadows, sky fading from pale blue to orange at the horizon. Indoors, existing lamps are on and warm.',
   anoitecer:
-    'blue hour just after sunset, deep blue sky with a faint warm glow at the horizon, warm interior lights switched on, gentle reflections.',
+    'blue hour just after sunset: deep blue sky with a faint warm horizon, seen outdoors or through windows and gaps. Existing lamps are on at about 2900K, with glow and falloff on nearby surfaces against the cool light from outside.',
   noite:
-    'night, dark sky, the scene lit only by its own warm artificial lighting, rich contrast with visible detail in the shadows.',
-  nublado: 'overcast day, soft diffuse even light, almost no hard shadows, calm muted tones.',
+    'night: dark blue sky outdoors, scene lit by the existing lamps, all on and warm, with visible falloff and rich contrast. Ground, lawn and walls stay readable in soft ambient light, never pure black.',
+  nublado: 'overcast day, soft even daylight, almost no hard shadows, calm tones. Indoors, existing lamps have a small warm glow.',
 }
 
-// O print mistura duas coisas: o projeto, que é intocável, e blocos provisórios (árvores, grama,
-// céu, texturas repetidas) que a IA precisa recriar. Sem essa separação ela copia as folhas do modelo 3D.
+// O projeto é do arquiteto: o render muda só o realismo, nunca o desenho, as cores ou os objetos.
+// A VideoAPI recusa prompts com mais de 5.000 caracteres, contando luz, extras e observações.
 const BASE_PROMPT = [
-  'Use this 3D modeling screenshot as the layout for a real photograph of the finished, built project, taken on location by a professional architecture photographer. It must be impossible to tell apart from a photograph; nothing may look like CGI, a game engine or an illustration.',
-  'LOCKED, reproduce exactly: camera position, framing, perspective, and every architectural element and piece of furniture: walls, slabs, openings, mullions, stairs, pools, paving, floor and wall joints, cabinets, chairs, lamps, cushions, rugs, objects on shelves, artwork. Same position, exact same count, proportions, colors and kind of material. Do not add, remove, move or redesign any of them.',
-  'PLACEHOLDERS, do not copy their look: trees, shrubs, lawn, water, sky and distant background in the screenshot are crude low-polygon stand-ins.',
-  'Vegetation, the most important correction: imagine every drawn tree deleted, leaving only a mark on the ground. At each mark plant a different real tree, a large mature broadleaf specimen such as an oak, tipuana or ficus, of similar height. Its crown is full, rounded and dense, made of overlapping masses of small leaves that hide most of the branches and almost all of the sky behind them, dark and shaded inside, lit at the edges. If the result shows the same trunk forks as the screenshot, bare spreading branches, or thin crowns with separate leaves against the sky, it is wrong. This applies to every tree, in any light, including those behind the building and at the edges of the frame. Shrubs and ornamental grasses look lush and professionally landscaped. The lawn is real mown grass with individual blades, subtle color variation and no repeating pattern. Behind the site, a believable wooded landscape softened by distance and haze.',
-  'Materials: the screenshot textures are flat repeating swatches. Render each as the real material at true scale: concrete with subtle formwork marks, pores and tonal variation; wood with unique continuous grain on every board; stone, metal, woven fabric and leather with fine surface detail, soft rounded edges, real joints and slight wear. Glass shows faint, correct reflections and stays transparent. Upholstery, bedding and curtains have weight, seams, folds and gentle creases.',
-  'Light behaves physically: one coherent light direction, soft contact shadows where objects meet the floor, bounced color between surfaces, natural falloff, highlights that keep detail. The screenshot lighting is meaningless; relight everything.',
-  'Camera: full-frame body, 24mm tilt-shift lens, f/8, straight verticals, crisp fine detail from foreground to background, natural dynamic range, restrained, slightly desaturated color grading like an architecture magazine, true blacks in the shadows, no oversharpening, no HDR look, no glowing or oversaturated wood, grass or water.',
-  'Remove black outlines, axes and software interface. No text or watermark.',
-  'Light: ',
+  'Edit this exact image: turn the 3D model screenshot into a real photograph of the same scene, shot by an architecture photographer. It must be impossible to tell apart from a photograph and still overlay the screenshot line by line. The architect approved every shape, color and object: this is not a redesign. Only how real the surfaces and light look may change.',
+  'GEOMETRY: identical camera, crop, perspective and lens. Every edge stays at the same place in the frame: roofs, slabs, walls, openings, mullions, railings, stairs, decks, paving. Slats and louvers keep direction, spacing and count: horizontal stays horizontal. Screens, blinds and translucent panels stay. Pools keep exactly the same outline and size: never extend, duplicate or add water; grass or ground beside a pool stays grass or ground.',
+  'OBJECTS: same inventory, count, position, size and shape for everything visible, including small, dark, transparent or cropped things at the edges: furniture, handles, pendant lamps with their clear glass globes, cushions, rugs, objects on shelves, artwork, vehicles, people, potted plants. Grooves, moldings and recessed panels on doors and drawers are real relief: keep them. Add nothing, remove nothing, replace nothing.',
+  'COLORS, where mistakes usually happen: read the color of each object in the screenshot and use that same hue, saturation and relative lightness. Gray stays gray, white stays white; a colored wall strip, blind or car keeps its color. Do not warm up, harmonize or match objects to each other.',
+  'FINISHES: a surface with no visible wood grain, stone veins or weave is smooth matte lacquer, paint or plaster in that exact color, with no grain at all. A flat gray, taupe or brown cabinet, drawer or nightstand is LACQUERED MDF, not wood, even beside real wood. Surfaces that do show wood, stone, concrete, fabric or metal get that same material, tone and pattern scale, with natural pores and joints.',
+  'GLASS: same tint and darkness; what is behind it stays visible. Reflections are subtle, natural, and show only things that exist in this scene.',
+  'VEGETATION: each tree, shrub and lawn keeps its place, height, width, silhouette and tone, hiding and revealing the same parts of the building. Render it as that plant in real life: thousands of small leaves, fine twigs, depth and shade inside the crown, never a flat or transparent cutout. Open sky or field behind stays open: no extra trees, forest, flowerbeds or hills.',
+  'EMPTY AREAS: flat areas where the model ends are unmodeled ground. Continue the surface that touches them, plain and empty: lawn as plain lawn to the edge of the frame, floor as the same floor. Never place water, paths, plants, walls or objects there.',
+  'REALISM: lighting worthy of an architecture magazine. One coherent light with direction and contrast; lamp light that falls off across walls; soft contact shadows; bounced light; detail in highlights and shadows; true scale texture; fabric with weight and folds. No flat, CGI, HDR or illustrated look.',
+  'Turn the thin black outlines into real edges and joints. Remove axes, interface, labels and watermarks. Write no text.',
+  'The light below changes only illumination, shadows and sky, never a material color or the design. Light: ',
 ].join('\n')
+
+// Muitos modelos são salvos sem o teto, e a IA pintava céu dentro do quarto.
+const FINAL = 'IF THE CAMERA IS INSIDE A ROOM: the flat gray, blue or white area above the walls is the missing ceiling, not sky. Close the room with a plain smooth white plaster ceiling, whatever the time of day.'
 
 export const isLight = (value: unknown): value is string =>
   typeof value === 'string' && Object.hasOwn(LIGHTS, value)
 
 // Toques de vida opcionais. São a única exceção à regra de não acrescentar nada.
 const EXTRAS: Record<string, string> = {
-  pessoa: 'one person walking through the scene, softly motion-blurred by a slow shutter, correct human scale, not facing the camera, not the focal point',
-  cafe: 'a freshly served cup of coffee with faint steam and an open book on an existing table or counter',
-  mesa: 'the existing table set for a meal: plates, glasses, linen napkins',
-  tecidos: 'a lived-in feel on existing bedding and sofas: a casually draped throw and natural creases',
-  cortinas: 'sunlight filtering through the curtains, which move slightly in a breeze; if there are none, add light sheer curtains at the windows',
-  plantas: 'a few real potted plants in plausible empty corners, proportionate to the room',
+  pessoa: 'one person walking by, softly motion-blurred, correct scale, not facing the camera',
+  cafe: 'a cup of coffee and an open book on an existing table or counter',
+  mesa: 'the existing table set for a meal',
+  tecidos: 'a casually draped throw on the existing bed or sofa',
+  cortinas: 'sunlight filtering through the curtains; if there are none, light sheer curtains at the windows',
+  plantas: 'a few real potted plants in plausible empty corners',
   fogo: 'a gentle fire in the existing fireplace or, if there is none, a few lit candles on an existing surface',
   pet: 'a calm dog or cat resting on the floor or rug, at correct scale',
 }
@@ -51,10 +56,10 @@ export const cleanExtras = (value: unknown): string[] =>
 export const buildPrompt = (light: string, notes: string, extras: string[] = []) => [
   BASE_PROMPT + LIGHTS[light],
   extras.length
-    ? `The only additions allowed, integrated with the same light, scale and contact shadows, without hiding the architecture: ${extras.map((id) => EXTRAS[id]).join('; ')}.`
+    ? `The only additions allowed, in the same light and scale, without altering anything that already exists: ${extras.map((id) => EXTRAS[id]).join('; ')}.`
     : '',
-  extras.includes('pessoa') ? '' : 'No people.',
-  notes ? `Notes from the architect, which take priority over the placeholders above: ${notes}` : '',
+  FINAL,
+  notes ? `Notes from the architect. Apply only what they ask, all else stays locked: ${notes}` : '',
 ].filter(Boolean).join('\n')
 
 export const buildEditPrompt = (request: string) => [
