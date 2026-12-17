@@ -10,6 +10,7 @@ export interface Render {
   aspect: string
   status: 'processing' | 'done'
   format: string | null
+  /** Fixado: aparece primeiro na biblioteca. */
   favorite: boolean
   projectId: string | null
   createdAt: string

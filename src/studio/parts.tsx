@@ -1,7 +1,7 @@
-import { Check, ChevronDown, Star } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Check, ChevronDown, EllipsisVertical, Pencil, Pin, PinOff, Trash2, Wand2 } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { createProject, type Render } from '../lib/api'
+import { createProject, deleteRenders, organize, type Render } from '../lib/api'
 import { EXTRAS } from '../lib/extras'
 import { renderName } from '../lib/files'
 import { LIGHTS, lightLabel, type LightId } from '../lib/lights'
@@ -170,6 +170,80 @@ export function Thumb({ render, className = '' }: { render: Render; className?: 
 
 const day = (date: string) => new Date(date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
 
+/** Fecha um menu aberto ao clicar fora dele ou apertar Esc. */
+export function useDismiss(open: boolean, close: () => void) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) close() }
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') close() }
+    window.addEventListener('pointerdown', outside)
+    window.addEventListener('keydown', escape)
+    return () => {
+      window.removeEventListener('pointerdown', outside)
+      window.removeEventListener('keydown', escape)
+    }
+  })
+  return box
+}
+
+function RenderMenu({ render }: { render: Render }) {
+  const { patchRenders } = useStudio()
+  const [open, setOpen] = useState(false)
+  const [dialog, setDialog] = useState<'nome' | 'excluir' | null>(null)
+  const [name, setName] = useState('')
+  const [error, setError] = useState('')
+  const box = useDismiss(open, () => setOpen(false))
+  const save = async (change: { name?: string; favorite?: boolean }) => {
+    await organize([render.id], change)
+    patchRenders([render.id], change)
+  }
+  const pin = () => {
+    setOpen(false)
+    setError('')
+    save({ favorite: !render.favorite }).catch((failure: Error) => setError(failure.message))
+  }
+  const show = (which: 'nome' | 'excluir') => {
+    setOpen(false)
+    setName(render.name ?? '')
+    setDialog(which)
+  }
+  const item = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-medium hover:bg-paper'
+  const icon = { className: 'size-[18px]', strokeWidth: 1.8, 'aria-hidden': true } as const
+  return (
+    <>
+      <div ref={box} className="absolute right-0 bottom-4">
+        <button
+          onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`Opções de ${renderName(render)}`} title="Opções"
+          className={`grid size-9 place-items-center rounded-full hover:bg-sheet ${open ? 'bg-sheet' : ''}`}
+        >
+          <EllipsisVertical className="size-5" aria-hidden="true" />
+        </button>
+        {open && (
+          <div className="absolute right-0 bottom-full z-10 mb-1 w-44 rounded-2xl border border-line bg-lift p-1.5 shadow-[0_16px_48px_rgb(0_0_0/.25)]">
+            <Link to={`/app/imagem/${render.id}`} className={item}><Wand2 {...icon} /> Editar</Link>
+            <button className={item} onClick={() => show('nome')}><Pencil {...icon} /> Renomear</button>
+            <button className={item} onClick={pin}>{render.favorite ? <PinOff {...icon} /> : <Pin {...icon} />} {render.favorite ? 'Desafixar' : 'Fixar'}</button>
+            <button className={`${item} text-clay`} onClick={() => show('excluir')}><Trash2 {...icon} /> Excluir</button>
+          </div>
+        )}
+      </div>
+      <Failure>{error}</Failure>
+      {dialog === 'nome' && (
+        <Confirm title="Renomear" action="Salvar" onClose={() => setDialog(null)} onConfirm={() => save({ name: name.trim() })}>
+          <input className="field" aria-label="Nome da imagem" placeholder="Ex.: Sala, vista da varanda" maxLength={120} value={name} onChange={(event) => setName(event.target.value)} onFocus={(event) => event.target.select()} />
+        </Confirm>
+      )}
+      {dialog === 'excluir' && (
+        <Confirm
+          title="Excluir este render?" text="A imagem e o print são apagados de vez. O crédito usado não volta." action="Excluir" onClose={() => setDialog(null)}
+          onConfirm={async () => patchRenders((await deleteRenders([render.id])).deleted, null)}
+        />
+      )}
+    </>
+  )
+}
+
 export function RenderGrid({ renders, selected, onSelect }: {
   renders: Render[]
   selected?: string[]
@@ -179,6 +253,7 @@ export function RenderGrid({ renders, selected, onSelect }: {
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-x-4 gap-y-7">
       {renders.map((render) => {
         const picked = selected?.includes(render.id)
+        const menu = !onSelect && render.status === 'done'
         const body = (
           <>
             <span className="relative block">
@@ -187,7 +262,9 @@ export function RenderGrid({ renders, selected, onSelect }: {
                 <span className="absolute inset-0 grid place-items-center font-medium">Gerando…</span>
               )}
               {render.favorite && (
-                <Star className="absolute top-3 right-3 size-5 fill-white text-white drop-shadow-[0_1px_3px_rgb(0_0_0/.6)]" aria-label="Favorito" />
+                <span className="absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-[#121211]/80 text-white" title="Fixado">
+                  <Pin className="size-4 fill-current" aria-label="Fixado" />
+                </span>
               )}
               {onSelect && (
                 <span className={`absolute top-3 left-3 grid size-6 place-items-center rounded-md border-2 border-white shadow ${picked ? 'bg-[#121211] text-white' : 'bg-black/30'}`}>
@@ -195,7 +272,7 @@ export function RenderGrid({ renders, selected, onSelect }: {
                 </span>
               )}
             </span>
-            <span className="mt-2.5 block truncate font-medium">{renderName(render)}</span>
+            <span className={`mt-2.5 block truncate font-medium ${menu ? 'pr-10' : ''}`}>{renderName(render)}</span>
             <span className="flex justify-between gap-2 text-[15px] text-soft">
               <span>{render.kind === 'edit' ? 'Ajuste' : lightLabel(render.light)}</span>
               <span>{day(render.createdAt)}</span>
@@ -203,10 +280,11 @@ export function RenderGrid({ renders, selected, onSelect }: {
           </>
         )
         return (
-          <li key={render.id} className="min-w-0">
+          <li key={render.id} className="relative min-w-0">
             {onSelect
               ? <button className="block w-full text-left" aria-pressed={picked} onClick={() => onSelect(render.id)}>{body}</button>
               : <Link to={`/app/imagem/${render.id}`} className="block">{body}</Link>}
+            {menu && <RenderMenu render={render} />}
           </li>
         )
       })}
@@ -214,10 +292,11 @@ export function RenderGrid({ renders, selected, onSelect }: {
   )
 }
 
-/** Confirmação para o que não tem volta. */
-export function Confirm({ title, text, action, word, onConfirm, onClose }: {
+/** Janela de confirmação. `children` recebe os campos, quando há algo a preencher. */
+export function Confirm({ title, text, action, word, children, onConfirm, onClose }: {
   title: string
-  text: string
+  text?: string
+  children?: ReactNode
   action: string
   word?: string
   onConfirm: () => Promise<void>
@@ -228,7 +307,8 @@ export function Confirm({ title, text, action, word, onConfirm, onClose }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => { dialog.current?.showModal() }, [])
-  const confirm = async () => {
+  const confirm = async (event: FormEvent) => {
+    event.preventDefault()
     setBusy(true)
     setError('')
     try {
@@ -244,20 +324,23 @@ export function Confirm({ title, text, action, word, onConfirm, onClose }: {
       ref={dialog} onClose={onClose} aria-labelledby="confirm-title"
       className="m-auto w-[min(92vw,440px)] rounded-2xl bg-paper p-7 text-ink backdrop:bg-black/60"
     >
-      <h2 id="confirm-title" className="text-xl font-semibold">{title}</h2>
-      <p className="mt-3 leading-relaxed text-soft">{text}</p>
-      {word && (
-        <label className="mt-5 grid gap-2 font-medium">Digite {word} para confirmar
-          <input className="field font-normal" value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" />
-        </label>
-      )}
-      <div className="mt-4"><Failure>{error}</Failure></div>
-      <div className="mt-6 flex flex-wrap justify-end gap-3">
-        <button className="btn btn-line !px-5 !py-3" onClick={onClose} disabled={busy}>Cancelar</button>
-        <button className="btn btn-ink !px-5 !py-3" onClick={() => void confirm()} disabled={busy || (!!word && typed !== word)}>
-          {busy ? 'Um instante…' : action}
-        </button>
-      </div>
+      <form onSubmit={(event) => void confirm(event)}>
+        <h2 id="confirm-title" className="text-xl font-semibold">{title}</h2>
+        {text && <p className="mt-3 leading-relaxed text-soft">{text}</p>}
+        {children && <div className="mt-5">{children}</div>}
+        {word && (
+          <label className="mt-5 grid gap-2 font-medium">Digite {word} para confirmar
+            <input className="field font-normal" value={typed} onChange={(event) => setTyped(event.target.value)} autoComplete="off" />
+          </label>
+        )}
+        <div className="mt-4"><Failure>{error}</Failure></div>
+        <div className="mt-6 flex flex-wrap justify-end gap-3">
+          <button type="button" className="btn btn-line !px-5 !py-3" onClick={onClose} disabled={busy}>Cancelar</button>
+          <button className="btn btn-ink !px-5 !py-3" disabled={busy || (!!word && typed !== word)}>
+            {busy ? 'Um instante…' : action}
+          </button>
+        </div>
+      </form>
     </dialog>
   )
 }

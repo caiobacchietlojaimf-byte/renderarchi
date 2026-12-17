@@ -14,8 +14,7 @@ const Projects = lazy(() => import('./studio/Projects'))
 const ProjectPage = lazy(() => import('./studio/Projects').then((module) => ({ default: module.ProjectPage })))
 const Plans = lazy(() => import('./studio/Plans'))
 const AdminPanel = lazy(() => import('./studio/admin/Admin'))
-const Account = lazy(() => import('./studio/Account'))
-const Preferences = lazy(() => import('./studio/Preferences'))
+const Settings = lazy(() => import('./studio/Settings'))
 
 // Porta de entrada do site: quem não tem conta cria uma, quem tem vai direto gerar.
 function Enter() {
@@ -46,8 +45,8 @@ export default function App() {
           <Route path="projetos/:id" element={<ProjectPage />} />
           <Route path="planos" element={<Plans />} />
           <Route path="admin/:area?" element={<AdminPanel />} />
-          <Route path="conta" element={<Account />} />
-          <Route path="configuracoes" element={<Preferences />} />
+          <Route path="conta" element={<Navigate to="/app/configuracoes" replace />} />
+          <Route path="configuracoes/:area?" element={<Settings />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

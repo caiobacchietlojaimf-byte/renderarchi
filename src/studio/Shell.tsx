@@ -1,12 +1,12 @@
-import { ChevronUp, CreditCard, House, Images, Layers, LogOut, Menu, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun, UserRound, X } from 'lucide-react'
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { ChevronUp, CreditCard, House, Images, Layers, LogOut, Menu, Monitor, Moon, Settings, ShieldCheck, Sparkles, Sun, X } from 'lucide-react'
+import { Suspense, useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
 import { keepPrint, keptPrint } from '../lib/print'
 import { supabase } from '../lib/supabase'
 import { setTheme, THEMES, useApplyTheme, useTheme } from '../lib/theme'
 import { useSession } from '../lib/useSession'
-import { CreditBar, Failure } from './parts'
+import { CreditBar, Failure, useDismiss } from './parts'
 import { StudioProvider, useStudio } from './store'
 
 const NAV = [
@@ -134,21 +134,9 @@ function AccountMenu({ onNavigate }: { onNavigate: () => void }) {
   const navigate = useNavigate()
   const { session, balance, usage } = useStudio()
   const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
+  const box = useDismiss(open, () => setOpen(false))
   const email = session.user.email ?? ''
   const name: string = session.user.user_metadata.name || email
-
-  useEffect(() => {
-    if (!open) return
-    const outside = (event: PointerEvent) => { if (!box.current?.contains(event.target as Node)) setOpen(false) }
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
-    window.addEventListener('pointerdown', outside)
-    window.addEventListener('keydown', escape)
-    return () => {
-      window.removeEventListener('pointerdown', outside)
-      window.removeEventListener('keydown', escape)
-    }
-  }, [open])
 
   const signOut = async () => {
     keepPrint(null)
@@ -156,9 +144,8 @@ function AccountMenu({ onNavigate }: { onNavigate: () => void }) {
     navigate('/')
   }
   const links = [
-    { to: '/app/planos', label: 'Créditos e planos', icon: CreditCard },
-    { to: '/app/conta', label: 'Conta', icon: UserRound },
     { to: '/app/configuracoes', label: 'Configurações', icon: Settings },
+    { to: '/app/configuracoes/plano', label: 'Meu plano', icon: CreditCard },
     ...(usage.admin ? [{ to: '/app/admin', label: 'Painel adm', icon: ShieldCheck }] : []),
   ]
   const item = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-medium hover:bg-paper'
@@ -174,7 +161,7 @@ function AccountMenu({ onNavigate }: { onNavigate: () => void }) {
           </div>
           <div className="grid gap-0.5 border-t border-line py-2">
             {links.map(({ to, label, icon: Icon }) => (
-              <NavLink key={to} to={to} onClick={() => { setOpen(false); onNavigate() }} className={({ isActive }) => `${item} ${isActive ? 'bg-paper' : ''}`}>
+              <NavLink key={to} to={to} end={to === '/app/configuracoes'} onClick={() => { setOpen(false); onNavigate() }} className={({ isActive }) => `${item} ${isActive ? 'bg-paper' : ''}`}>
                 <Icon className="size-[18px]" strokeWidth={1.8} /> {label}
               </NavLink>
             ))}

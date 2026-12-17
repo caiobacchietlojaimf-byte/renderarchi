@@ -1,4 +1,4 @@
-import { Archive, CheckSquare, FolderInput, Search, Star, Trash2, X } from 'lucide-react'
+import { Archive, CheckSquare, FolderInput, Pin, Search, Trash2, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { deleteRenders, organize } from '../lib/api'
 import { downloadZip, renderName } from '../lib/files'
@@ -12,7 +12,7 @@ export default function RenderBrowser({ projectId, zipName, empty }: { projectId
   const [search, setSearch] = useState('')
   const [light, setLight] = useState('')
   const [project, setProject] = useState('')
-  const [favorites, setFavorites] = useState(false)
+  const [pinned, setPinned] = useState(false)
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [removing, setRemoving] = useState(false)
@@ -25,12 +25,13 @@ export default function RenderBrowser({ projectId, zipName, empty }: { projectId
     (!term || `${renderName(render)} ${render.notes ?? ''}`.toLocaleLowerCase('pt-BR').includes(term))
     && (!light || render.light === light)
     && (!project || (project === 'nenhum' ? !render.projectId : render.projectId === project))
-    && (!favorites || render.favorite))
+    && (!pinned || render.favorite))
+    .sort((a, b) => Number(b.favorite) - Number(a.favorite))
   // Só age sobre o que está à vista e já terminou.
   const ready = list.filter((render) => render.status === 'done')
   const chosen = ready.filter((render) => selected.includes(render.id))
   const ids = chosen.map((render) => render.id)
-  const allFavorite = chosen.length > 0 && chosen.every((render) => render.favorite)
+  const allPinned = chosen.length > 0 && chosen.every((render) => render.favorite)
 
   const act = async (label: string, work: () => Promise<void>) => {
     setBusy(label)
@@ -75,7 +76,7 @@ export default function RenderBrowser({ projectId, zipName, empty }: { projectId
             {projects.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
         )}
-        <button className="chip !py-2.5" aria-pressed={favorites} onClick={() => setFavorites(!favorites)}><Star className="size-4" /> Favoritos</button>
+        <button className="chip !py-2.5" aria-pressed={pinned} onClick={() => setPinned(!pinned)}><Pin className="size-4" /> Fixados</button>
         <button className="chip !py-2.5 sm:ml-auto" aria-pressed={selecting} onClick={() => (selecting ? stop() : setSelecting(true))}>
           <CheckSquare className="size-4" /> Selecionar
         </button>
@@ -100,8 +101,8 @@ export default function RenderBrowser({ projectId, zipName, empty }: { projectId
             <button disabled={!ids.length || !!busy} className="btn btn-ink !px-4 !py-2.5" onClick={() => void act('Juntando…', () => downloadZip(chosen, zipName, (count) => setBusy(`Juntando ${count} de ${chosen.length}`)))}>
               <Archive className="size-4" /> Baixar .zip
             </button>
-            <button disabled={!ids.length || !!busy} className="btn btn-line !px-4 !py-2.5" onClick={() => void change({ favorite: !allFavorite })}>
-              <Star className="size-4" /> {allFavorite ? 'Desfavoritar' : 'Favoritar'}
+            <button disabled={!ids.length || !!busy} className="btn btn-line !px-4 !py-2.5" onClick={() => void change({ favorite: !allPinned })}>
+              <Pin className="size-4" /> {allPinned ? 'Desafixar' : 'Fixar'}
             </button>
             <label className="relative flex items-center">
               <FolderInput className="pointer-events-none absolute left-4 size-4" />

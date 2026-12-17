@@ -1,4 +1,4 @@
-import { ArrowLeft, Columns2, Download, Star, Trash2, Wand2 } from 'lucide-react'
+import { ArrowLeft, Columns2, Download, Pin, Trash2, Wand2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { deleteRenders, organize, type Render } from '../lib/api'
@@ -65,8 +65,8 @@ function Detail({ render }: { render: Render }) {
         <h1 className="min-w-0 text-2xl font-semibold break-words">{renderName(render)}</h1>
         {done && (
           <div className="flex flex-wrap items-center gap-2">
-            <button onClick={() => save({ favorite: !render.favorite })} aria-pressed={render.favorite} aria-label="Favorito" title="Favorito" className="rounded-full p-3 hover:bg-sheet">
-              <Star className={`size-5 ${render.favorite ? 'fill-clay text-clay' : ''}`} />
+            <button onClick={() => save({ favorite: !render.favorite })} aria-pressed={render.favorite} aria-label="Fixar" title={render.favorite ? 'Desafixar' : 'Fixar'} className="rounded-full p-3 hover:bg-sheet">
+              <Pin className={`size-5 ${render.favorite ? 'fill-current' : ''}`} />
             </button>
             <button onClick={() => setRemoving(true)} aria-label="Excluir" title="Excluir" className="rounded-full p-3 hover:bg-sheet"><Trash2 className="size-5" /></button>
             <button onClick={() => attempt(downloadBeforeAfter(render))} className="btn btn-line !px-5 !py-3"><Columns2 className="size-4" /> Antes e depois</button>
