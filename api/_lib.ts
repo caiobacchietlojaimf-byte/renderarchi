@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import sharp from 'sharp'
 
 const VIDEOAPI = 'https://www.videoapi.com.br'
 export const BUCKET = 'renders'
@@ -25,15 +26,43 @@ const BASE_PROMPT = [
   'Materials: the screenshot textures are flat repeating swatches. Render each as the real material at true scale: concrete with subtle formwork marks, pores and tonal variation; wood with unique continuous grain on every board; stone, metal, woven fabric and leather with fine surface detail, soft rounded edges, real joints and slight wear. Glass shows faint, correct reflections and stays transparent. Upholstery, bedding and curtains have weight, seams, folds and gentle creases.',
   'Light behaves physically: one coherent light direction, soft contact shadows where objects meet the floor, bounced color between surfaces, natural falloff, highlights that keep detail. The screenshot lighting is meaningless; relight everything.',
   'Camera: full-frame body, 24mm tilt-shift lens, f/8, straight verticals, crisp fine detail from foreground to background, natural dynamic range, restrained, slightly desaturated color grading like an architecture magazine, true blacks in the shadows, no oversharpening, no HDR look, no glowing or oversaturated wood, grass or water.',
-  'Remove black outlines, axes and software interface. No people, text or watermark.',
+  'Remove black outlines, axes and software interface. No text or watermark.',
   'Light: ',
 ].join('\n')
 
 export const isLight = (value: unknown): value is string =>
   typeof value === 'string' && Object.hasOwn(LIGHTS, value)
 
-export const buildPrompt = (light: string, notes: string) =>
-  BASE_PROMPT + LIGHTS[light] + (notes ? ` \nNotes from the architect, which take priority over the placeholders above: ${notes}` : '')
+// Toques de vida opcionais. São a única exceção à regra de não acrescentar nada.
+const EXTRAS: Record<string, string> = {
+  pessoa: 'one person walking through the scene, softly motion-blurred by a slow shutter, correct human scale, not facing the camera, not the focal point',
+  cafe: 'a freshly served cup of coffee with faint steam and an open book on an existing table or counter',
+  mesa: 'the existing table set for a meal: plates, glasses, linen napkins',
+  tecidos: 'a lived-in feel on existing bedding and sofas: a casually draped throw and natural creases',
+  cortinas: 'sunlight filtering through the curtains, which move slightly in a breeze; if there are none, add light sheer curtains at the windows',
+  plantas: 'a few real potted plants in plausible empty corners, proportionate to the room',
+  fogo: 'a gentle fire in the existing fireplace or, if there is none, a few lit candles on an existing surface',
+  pet: 'a calm dog or cat resting on the floor or rug, at correct scale',
+}
+
+export const cleanExtras = (value: unknown): string[] =>
+  Array.isArray(value) ? [...new Set(value)].filter((id) => typeof id === 'string' && Object.hasOwn(EXTRAS, id)) : []
+
+export const buildPrompt = (light: string, notes: string, extras: string[] = []) => [
+  BASE_PROMPT + LIGHTS[light],
+  extras.length
+    ? `The only additions allowed, integrated with the same light, scale and contact shadows, without hiding the architecture: ${extras.map((id) => EXTRAS[id]).join('; ')}.`
+    : '',
+  extras.includes('pessoa') ? '' : 'No people.',
+  notes ? `Notes from the architect, which take priority over the placeholders above: ${notes}` : '',
+].filter(Boolean).join('\n')
+
+export const buildEditPrompt = (request: string) => [
+  'This is a finished architectural photograph. Make one edit requested by the architect and change nothing else.',
+  `Requested edit (may be in Portuguese): ${request}`,
+  'Everything the request does not mention stays identical: camera, framing, perspective, geometry, furniture, materials, colors, light and vegetation.',
+  'The edited area must look photographed in the same shot: real material at true scale, same light direction, correct reflections and contact shadows. No text, no watermark.',
+].join('\n')
 
 export class HttpError extends Error {
   status: number
@@ -75,6 +104,10 @@ export const videoApi = (path: string, init: RequestInit = {}) =>
 
 export const printPath = (userId: string, id: string) => `${userId}/${id}-print.jpg`
 export const resultPath = (userId: string, id: string) => `${userId}/${id}-render`
+export const thumbPath = (userId: string, id: string) => `${userId}/${id}-thumb.webp`
+
+export const makeThumb = (bytes: Buffer) => sharp(bytes).resize({ width: 720 }).webp({ quality: 76 }).toBuffer()
+export const makeJpeg = (bytes: Buffer) => sharp(bytes).jpeg({ quality: 93 }).toBuffer()
 
 // A VideoAPI documenta PNG, mas às vezes entrega WEBP ou JPEG.
 export function imageFormat(bytes: Buffer) {

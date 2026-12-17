@@ -1,37 +1,77 @@
-import { BUCKET, admin, handle, printPath, requireUser, resultPath } from './_lib.js'
+import { BUCKET, HttpError, admin, handle, printPath, requireUser, resultPath, thumbPath } from './_lib.js'
 
 const HOUR = 3600
+const PAGE = 200
 
 export const GET = (request: Request) =>
   handle(async () => {
     const db = admin()
     const user = await requireUser(request, db)
+    const before = new URL(request.url, 'http://localhost').searchParams.get('before')
+    let query = db.from('renders')
+      .select('id, name, light, notes, extras, kind, aspect_ratio, status, format, favorite, project_id, created_at')
+      .eq('user_id', user.id).neq('status', 'failed')
+    if (before) {
+      if (Number.isNaN(Date.parse(before))) throw new HttpError(400, 'Página inválida.')
+      query = query.lt('created_at', before)
+    }
     const [credits, renders] = await Promise.all([
       db.from('credits').select('balance').eq('user_id', user.id).maybeSingle(),
-      db.from('renders').select('id, light, aspect_ratio, status, format, created_at')
-        .eq('user_id', user.id).neq('status', 'failed')
-        .order('created_at', { ascending: false }).limit(24),
+      query.order('created_at', { ascending: false }).limit(PAGE),
     ])
     if (credits.error) throw credits.error
     if (renders.error) throw renders.error
 
-    const bucket = db.storage.from(BUCKET)
-    const sign = async (path: string, download?: string) =>
-      (await bucket.createSignedUrl(path, HOUR, download ? { download } : undefined)).data?.signedUrl ?? null
+    const urls = new Map<string, string>()
+    const paths = renders.data.flatMap((r) => [
+      printPath(user.id, r.id),
+      ...(r.status === 'done' ? [resultPath(user.id, r.id), thumbPath(user.id, r.id)] : []),
+    ])
+    if (paths.length) {
+      const signed = await db.storage.from(BUCKET).createSignedUrls(paths, HOUR)
+      if (signed.error) throw signed.error
+      // Arquivo inexistente (miniatura de render antigo) volta sem endereço.
+      for (const item of signed.data) if (item.path && item.signedUrl && !item.error) urls.set(item.path, item.signedUrl)
+    }
 
     return {
       balance: credits.data?.balance ?? 0,
-      renders: await Promise.all(renders.data.map(async (r) => ({
+      more: renders.data.length === PAGE,
+      renders: renders.data.map((r) => ({
         id: r.id,
+        name: r.name,
         light: r.light,
+        notes: r.notes,
+        extras: r.extras,
+        kind: r.kind,
         aspect: r.aspect_ratio,
         status: r.status,
+        format: r.format,
+        favorite: r.favorite,
+        projectId: r.project_id,
         createdAt: r.created_at,
-        print: await sign(printPath(user.id, r.id)),
-        result: r.status === 'done' ? await sign(resultPath(user.id, r.id)) : null,
-        download: r.status === 'done'
-          ? await sign(resultPath(user.id, r.id), `renderai-${r.light}-${r.id.slice(0, 6)}.${r.format}`)
-          : null,
-      }))),
+        print: urls.get(printPath(user.id, r.id)) ?? null,
+        result: urls.get(resultPath(user.id, r.id)) ?? null,
+        thumb: urls.get(thumbPath(user.id, r.id)) ?? null,
+      })),
     }
+  })
+
+export const DELETE = (request: Request) =>
+  handle(async () => {
+    const db = admin()
+    const user = await requireUser(request, db)
+    const body = await request.json().catch(() => null)
+    const ids: string[] = Array.isArray(body?.ids) ? body.ids.filter((id: unknown) => typeof id === 'string').slice(0, PAGE) : []
+    if (!ids.length) throw new HttpError(400, 'Escolha o que excluir.')
+    // Um render em andamento fica: apagar agora perderia o crédito.
+    const { data, error } = await db.from('renders').delete()
+      .in('id', ids).eq('user_id', user.id).neq('status', 'processing').select('id')
+    if (error) throw error
+    if (data.length) {
+      const removed = await db.storage.from(BUCKET)
+        .remove(data.flatMap(({ id }) => [printPath(user.id, id), resultPath(user.id, id), thumbPath(user.id, id)]))
+      if (removed.error) console.error('Arquivos órfãos', removed.error)
+    }
+    return { deleted: data.map(({ id }) => id) }
   })

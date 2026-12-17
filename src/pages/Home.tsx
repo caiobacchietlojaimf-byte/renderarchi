@@ -59,7 +59,7 @@ function Header() {
         </nav>
         <div className="hidden items-center gap-6 md:flex">
           {!session && <Link to="/auth" className="text-[15px] font-medium underline-offset-8 hover:underline">Entrar</Link>}
-          <Link to="/upload" className={`btn !px-6 !py-2.5 ${light ? 'btn-ink' : 'btn-light'}`}>{session ? 'Abrir estúdio' : 'Testar grátis'}</Link>
+          <Link to={session ? '/app' : '/upload'} className={`btn !px-6 !py-2.5 ${light ? 'btn-ink' : 'btn-light'}`}>{session ? 'Abrir estúdio' : 'Testar grátis'}</Link>
         </div>
         <button className="-mr-2 p-2 md:hidden" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Fechar menu' : 'Abrir menu'}>
           {open ? <X /> : <Menu />}
@@ -68,7 +68,7 @@ function Header() {
       {open && (
         <nav className="grid gap-5 border-t border-line px-5 py-7 text-xl font-semibold md:hidden" aria-label="Menu">
           {NAV.map(([href, text]) => <a key={href} href={href} onClick={() => setOpen(false)}>{text}</a>)}
-          <Link to={session ? '/upload' : '/auth'}>{session ? 'Abrir estúdio' : 'Entrar'}</Link>
+          <Link to={session ? '/app' : '/auth'}>{session ? 'Abrir estúdio' : 'Entrar'}</Link>
         </nav>
       )}
     </header>

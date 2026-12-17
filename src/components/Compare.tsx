@@ -7,7 +7,7 @@ interface Props {
   label: string
   start?: number
   className?: string
-  tags?: boolean
+  tags?: boolean | [string, string]
   style?: CSSProperties
 }
 
@@ -30,8 +30,8 @@ export default function Compare({ before, after, label, start = 50, className = 
       <div className="bar"><span><ChevronsLeftRight className="size-5" /></span></div>
       {tags && (
         <>
-          <Tag className="left-3">Print</Tag>
-          <Tag className="right-3">Render</Tag>
+          <Tag className="left-3">{tags === true ? 'Print' : tags[0]}</Tag>
+          <Tag className="right-3">{tags === true ? 'Render' : tags[1]}</Tag>
         </>
       )}
     </div>
@@ -40,7 +40,7 @@ export default function Compare({ before, after, label, start = 50, className = 
 
 function Tag({ className, children }: { className: string; children: ReactNode }) {
   return (
-    <span className={`pointer-events-none absolute top-3 rounded-md bg-ink/75 px-2.5 py-1 text-[13px] font-medium text-white ${className}`}>
+    <span className={`pointer-events-none absolute top-3 rounded-md bg-black/70 px-2.5 py-1 text-[13px] font-medium text-white ${className}`}>
       {children}
     </span>
   )

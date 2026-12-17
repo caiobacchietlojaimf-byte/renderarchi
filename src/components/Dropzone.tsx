@@ -40,7 +40,7 @@ export default function Dropzone({ onPrint, className = '' }: { onPrint: (print:
       <div
         {...getRootProps({ role: 'button', 'aria-label': 'Escolher o print do modelo' })}
         className={`frame grid place-items-center rounded-2xl border border-dashed px-8 py-14 text-center transition-colors ${
-          isDragActive ? 'border-clay bg-white text-clay' : 'border-soft/50 bg-sheet text-ink hover:border-ink hover:bg-white'
+          isDragActive ? 'border-clay bg-lift text-clay' : 'border-soft/50 bg-sheet text-ink hover:border-ink hover:bg-lift'
         } ${className}`}
       >
         <input {...getInputProps()} />

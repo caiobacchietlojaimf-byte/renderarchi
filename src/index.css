@@ -3,11 +3,24 @@
 @theme {
   --color-paper: #ebebe8;
   --color-sheet: #f6f6f4;
+  --color-lift: #ffffff;
   --color-ink: #121211;
   --color-soft: #595956;
   --color-line: #cdcdc8;
   --color-clay: #c2492a;
   --font-sans: 'Archivo', system-ui, sans-serif;
+}
+
+/* Só a área logada usa o tema escuro; o atributo entra e sai com ela. */
+[data-theme='dark'] {
+  --color-paper: #161615;
+  --color-sheet: #21211f;
+  --color-lift: #2c2c2a;
+  --color-ink: #f1f1ee;
+  --color-soft: #a8a8a3;
+  --color-line: #3b3b38;
+  --color-clay: #e8714f;
+  color-scheme: dark;
 }
 
 html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
@@ -39,6 +52,11 @@ button:not(:disabled), [role='button'], summary { cursor: pointer; }
   .field {
     @apply w-full rounded-xl border border-line bg-sheet px-4 py-3 text-base placeholder:text-soft/70 focus:border-ink focus:outline-none;
   }
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-[15px] font-medium transition-colors hover:border-ink;
+  }
+  .chip[aria-pressed='true'], .chip:has(:checked) { @apply border-ink bg-ink text-sheet; }
+  .chip:has(:focus-visible) { outline: 2px solid var(--color-clay); outline-offset: 2px; }
   .wrap { @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8; }
 
   /* Cantos de enquadramento, como o visor de uma câmera */
@@ -72,7 +90,7 @@ button:not(:disabled), [role='button'], summary { cursor: pointer; }
 .compare > .bar > span {
   position: absolute; top: var(--knob, 50%); left: 50%; translate: -50% -50%;
   display: grid; place-items: center; width: 44px; height: 44px; border-radius: 99px;
-  background: #fff; color: var(--color-ink); box-shadow: 0 4px 18px rgb(0 0 0 / .28);
+  background: #fff; color: #121211; box-shadow: 0 4px 18px rgb(0 0 0 / .28);
 }
 .compare > input:focus-visible ~ .bar > span { outline: 3px solid var(--color-clay); }
 
@@ -80,6 +98,18 @@ button:not(:disabled), [role='button'], summary { cursor: pointer; }
 .scan { animation: scan 2.8s ease-in-out infinite alternate; }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  /* Só a área logada usa o tema escuro; o atributo entra e sai com ela. */
+[data-theme='dark'] {
+  --color-paper: #161615;
+  --color-sheet: #21211f;
+  --color-lift: #2c2c2a;
+  --color-ink: #f1f1ee;
+  --color-soft: #a8a8a3;
+  --color-line: #3b3b38;
+  --color-clay: #e8714f;
+  color-scheme: dark;
+}
+
+html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

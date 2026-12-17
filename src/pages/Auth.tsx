@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import Logo from '../components/Logo'
 import Scene from '../components/Scene'
+import { keptPrint } from '../lib/print'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/useSession'
 
@@ -40,13 +41,13 @@ export default function Auth() {
     setParams({ modo: next }, { replace: true })
   }
 
-  if (session && mode !== 'nova-senha') return <Navigate to="/upload" replace />
+  if (session && mode !== 'nova-senha') return <Navigate to={keptPrint() ? '/app/render' : '/app'} replace />
 
   const run = async (email: string, password: string) => {
     if (mode === 'entrar') return (await supabase.auth.signInWithPassword({ email, password })).error
     if (mode === 'criar') {
       const { data, error } = await supabase.auth.signUp({
-        email, password, options: { emailRedirectTo: `${location.origin}/upload` },
+        email, password, options: { emailRedirectTo: `${location.origin}/app` },
       })
       if (!error && !data.session) setNotice(`Enviamos um link de confirmação para ${email}. Abra o e-mail para ativar a conta.`)
       return error

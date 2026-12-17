@@ -1,42 +1,70 @@
 import {
-  ASPECTS, BUCKET, HttpError, admin, buildPrompt, handle, imageFormat, isLight, printPath, requireUser, resultPath, videoApi,
+  ASPECTS, BUCKET, HttpError, admin, buildEditPrompt, buildPrompt, cleanExtras, handle, imageFormat, isLight,
+  makeJpeg, makeThumb, printPath, requireUser, resultPath, thumbPath, videoApi, type Admin,
 } from './_lib.js'
 
 const STALE_MS = 20 * 60 * 1000
 const MAX_BASE64 = 4_000_000
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+
+const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
+
+// A imagem de partida vem no pedido ou de um render que a pessoa já tem.
+async function readSource(db: Admin, userId: string, source: string, edit: boolean) {
+  const { data, error } = await db.from('renders').select('aspect_ratio, light, project_id, name')
+    .eq('id', source).eq('user_id', userId).eq('status', 'done').maybeSingle()
+  if (error) throw error
+  if (!data) throw new HttpError(404, 'Render não encontrado.')
+  const file = await db.storage.from(BUCKET).download((edit ? resultPath : printPath)(userId, source))
+  if (file.error) throw file.error
+  const bytes = Buffer.from(await file.data.arrayBuffer())
+  return { ...data, bytes: edit ? await makeJpeg(bytes) : bytes }
+}
 
 export const POST = (request: Request) =>
   handle(async () => {
     const db = admin()
     const user = await requireUser(request, db)
     const body = await request.json().catch(() => null)
-    const image = body?.image
-    const light = body?.light
-    const aspect = body?.aspect
-    const notes = typeof body?.notes === 'string' ? body.notes.trim().slice(0, 600) : ''
+    const notes = text(body?.notes, 600)
+    const edit = body?.mode === 'edit'
+    const extras = edit ? [] : cleanExtras(body?.extras)
+    let { image, light, aspect, projectId } = body ?? {}
+    let name = text(body?.name, 120)
+    let bytes: Buffer
 
-    if (typeof image !== 'string' || !image || image.length > MAX_BASE64) {
-      throw new HttpError(400, 'Não conseguimos ler a imagem. Envie outra.')
+    if (typeof body?.source === 'string' && UUID.test(body.source)) {
+      if (edit && !notes) throw new HttpError(400, 'Descreva o ajuste que você quer.')
+      const source = await readSource(db, user.id, body.source, edit)
+      bytes = source.bytes
+      image = bytes.toString('base64')
+      aspect = source.aspect_ratio
+      projectId = source.project_id
+      name = source.name ?? ''
+      if (edit) light = source.light
+    } else {
+      if (edit) throw new HttpError(400, 'Escolha o render que você quer ajustar.')
+      if (typeof image !== 'string' || !image || image.length > MAX_BASE64) {
+        throw new HttpError(400, 'Não conseguimos ler a imagem. Envie outra.')
+      }
+      bytes = Buffer.from(image, 'base64')
+      if (imageFormat(bytes) !== 'jpeg') throw new HttpError(400, 'Formato de imagem inválido.')
     }
-    const bytes = Buffer.from(image, 'base64')
-    if (imageFormat(bytes) !== 'jpeg') throw new HttpError(400, 'Formato de imagem inválido.')
     if (!isLight(light) || !ASPECTS.includes(aspect)) throw new HttpError(400, 'Opções inválidas.')
 
-    const { data: id, error } = await db.rpc('reserve_render', {
-      p_user: user.id, p_light: light, p_notes: notes || null, p_aspect: aspect,
+    const { data: id, error } = await db.rpc('start_render', {
+      p_user: user.id, p_light: light, p_notes: notes || null, p_aspect: aspect, p_name: name || null,
+      p_project: typeof projectId === 'string' && UUID.test(projectId) ? projectId : null,
+      p_kind: edit ? 'edit' : 'render', p_extras: extras,
     })
     if (error) throw error
     if (!id) throw new HttpError(402, 'Seus créditos acabaram.')
 
     try {
-      const saved = await db.storage.from(BUCKET)
-        .upload(printPath(user.id, id), bytes, { contentType: 'image/jpeg' })
-      if (saved.error) throw saved.error
-
       const response = await videoApi('/v1/images', {
         method: 'POST',
         body: JSON.stringify({
-          prompt: buildPrompt(light, notes),
+          prompt: edit ? buildEditPrompt(notes) : buildPrompt(light, notes, extras),
           aspect_ratio: aspect,
           images: [{ mime_type: 'image/jpeg', data_base64: image, filename: 'print.jpg' }],
         }),
@@ -44,17 +72,19 @@ export const POST = (request: Request) =>
       const job = await response.json().catch(() => ({}))
       if (!response.ok || !job.id) {
         console.error('VideoAPI', response.status, job)
-        throw new HttpError(
-          response.status === 429 ? 429 : 502,
-          response.status === 429
-            ? 'Muitos renders na fila agora. Tente em um minuto.'
-            : 'O gerador está indisponível. Seu crédito foi devolvido.',
-        )
+        throw response.status === 429
+          ? new HttpError(429, 'O gerador está ocupado. Vamos tentar de novo em instantes.')
+          : new HttpError(502, 'O gerador está indisponível. Seu crédito foi devolvido.')
       }
       const updated = await db.from('renders').update({ job_id: job.id }).eq('id', id)
       if (updated.error) throw updated.error
+      const saved = await db.storage.from(BUCKET)
+        .upload(printPath(user.id, id), bytes, { contentType: 'image/jpeg' })
+      if (saved.error) throw saved.error
     } catch (failure) {
       await db.rpc('fail_render', { p_render: id, p_error: 'Não foi possível iniciar o render.' })
+      // Fila cheia não é falha: a página tenta de novo, então a tentativa não fica no histórico.
+      if (failure instanceof HttpError && failure.status === 429) await db.from('renders').delete().eq('id', id)
       throw failure
     }
     return { id }
@@ -65,7 +95,7 @@ export const GET = (request: Request) =>
     const db = admin()
     const user = await requireUser(request, db)
     const id = new URL(request.url, 'http://localhost').searchParams.get('id') ?? ''
-    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(404, 'Render não encontrado.')
+    if (!UUID.test(id)) throw new HttpError(404, 'Render não encontrado.')
 
     const { data: render, error } = await db.from('renders')
       .select('*').eq('id', id).eq('user_id', user.id).maybeSingle()
@@ -96,9 +126,13 @@ export const GET = (request: Request) =>
     const bytes = Buffer.from(await file.arrayBuffer())
     const format = imageFormat(bytes)
     if (!format) return wait()
-    const saved = await db.storage.from(BUCKET)
-      .upload(resultPath(user.id, id), bytes, { contentType: `image/${format}`, upsert: true })
+    const bucket = db.storage.from(BUCKET)
+    const [saved, thumb] = await Promise.all([
+      bucket.upload(resultPath(user.id, id), bytes, { contentType: `image/${format}`, upsert: true }),
+      makeThumb(bytes).then((small) => bucket.upload(thumbPath(user.id, id), small, { contentType: 'image/webp', upsert: true })),
+    ])
     if (saved.error) throw saved.error
+    if (thumb.error) console.error('Miniatura', thumb.error)
     const updated = await db.from('renders').update({ status: 'done', format }).eq('id', id)
     if (updated.error) throw updated.error
     return { status: 'done' }

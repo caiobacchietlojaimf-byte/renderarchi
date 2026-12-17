@@ -1,8 +1,26 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useSession } from './lib/useSession'
 import Auth from './pages/Auth'
 import Home from './pages/Home'
-import Studio from './pages/Studio'
+
+const Shell = lazy(() => import('./studio/Shell'))
+const Start = lazy(() => import('./studio/Start'))
+const NewRender = lazy(() => import('./studio/NewRender'))
+const Batch = lazy(() => import('./studio/Batch'))
+const Library = lazy(() => import('./studio/Library'))
+const ImagePage = lazy(() => import('./studio/ImagePage'))
+const Projects = lazy(() => import('./studio/Projects'))
+const ProjectPage = lazy(() => import('./studio/Projects').then((module) => ({ default: module.ProjectPage })))
+const Account = lazy(() => import('./studio/Account'))
+const Preferences = lazy(() => import('./studio/Preferences'))
+
+// Porta de entrada do site: quem não tem conta cria uma, quem tem vai direto gerar.
+function Enter() {
+  const session = useSession()
+  if (session === undefined) return null
+  return <Navigate to={session ? '/app/render' : '/auth?modo=criar'} replace />
+}
 
 export default function App() {
   const { pathname } = useLocation()
@@ -11,11 +29,25 @@ export default function App() {
   }, [pathname])
 
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/auth" element={<Auth />} />
-      <Route path="/upload" element={<Studio />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/auth" element={<Auth />} />
+        <Route path="/upload" element={<Enter />} />
+        <Route path="/app" element={<Shell />}>
+          <Route index element={<Start />} />
+          <Route path="render" element={<NewRender />} />
+          <Route path="massa" element={<Batch />} />
+          <Route path="biblioteca" element={<Library />} />
+          <Route path="imagem/:id" element={<ImagePage />} />
+          <Route path="projetos" element={<Projects />} />
+          <Route path="projetos/:id" element={<ProjectPage />} />
+          <Route path="conta" element={<Account />} />
+          <Route path="configuracoes" element={<Preferences />} />
+          <Route path="*" element={<Navigate to="/app" replace />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   )
 }
