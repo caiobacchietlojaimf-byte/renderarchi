@@ -10,7 +10,7 @@ export default function Scene({ name, alt, sizes = '100vw', eager, className = '
   return (
     <img
       src={`/cenas/${name}-1920.webp`}
-      srcSet={`/cenas/${name}-960.webp 960w, /cenas/${name}-1920.webp 1920w`}
+      srcSet={`/cenas/${name}-960.webp 960w, /cenas/${name}-1920.webp 1920w, /cenas/${name}-2880.webp 2880w`}
       sizes={sizes} alt={alt} draggable={false} loading={eager ? 'eager' : 'lazy'}
       className={`size-full object-cover ${className}`}
     />

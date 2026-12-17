@@ -5,8 +5,8 @@ export const BUCKET = 'renders'
 export const ASPECTS = ['16:9', '4:3', '1:1', '3:4', '9:16', '21:9']
 
 const LIGHTS: Record<string, string> = {
-  dia: 'clear late-morning daylight, soft blue sky, crisp natural shadows, balanced exposure.',
-  dourada: 
+  dia: 'clear morning sun from one side at about 35 degrees, so one face of the building is sunlit and the other is in cool open shade; overhangs and trees cast well-defined shadows; pale blue sky with a few thin high clouds; interiors naturally darker than outside.',
+  dourada:
     'late golden hour, minutes before sunset: the sun is very low and strongly orange, warm light rakes sideways across the facade or through the windows, very long soft shadows, sky fading from pale blue to glowing orange near the horizon, overall warm amber tone.',
   anoitecer:
     'blue hour just after sunset, deep blue sky with a faint warm glow at the horizon, warm interior lights switched on, gentle reflections.',
@@ -15,20 +15,25 @@ const LIGHTS: Record<string, string> = {
   nublado: 'overcast day, soft diffuse even light, almost no hard shadows, calm muted tones.',
 }
 
-const BASE_PROMPT =
-  'Turn this 3D modeling viewport screenshot into a real architectural photograph of the same project. ' +
-  'Keep the exact same camera position, framing, perspective and geometry: every wall, slab, opening, mullion, piece of furniture and tree stays in the same place with the same proportions. ' +
-  'Do not add, remove or move any object of the project; only the empty distant background beyond the site may be completed with natural landscape. ' +
-  'Keep the colors and materials of the screenshot, rendered as their real physical counterparts with natural texture and imperfections. ' +
-  'The sky and lighting of the screenshot are only placeholders: relight the whole scene. ' +
-  'Remove all black outlines and any software interface. No people, no text, no watermark. ' +
-  'Shot on a full-frame camera with an architectural lens, physically accurate light, soft global illumination, realistic reflections, editorial architecture magazine quality. Light: '
+// O print mistura duas coisas: o projeto, que é intocável, e blocos provisórios (árvores, grama,
+// céu, texturas repetidas) que a IA precisa recriar. Sem essa separação ela copia as folhas do modelo 3D.
+const BASE_PROMPT = [
+  'Use this 3D modeling screenshot as the layout for a real photograph of the finished, built project, taken on location by a professional architecture photographer. It must be impossible to tell apart from a photograph; nothing may look like CGI, a game engine or an illustration.',
+  'LOCKED, reproduce exactly: camera position, framing, perspective, and every architectural element and piece of furniture: walls, slabs, openings, mullions, stairs, pools, paving, floor and wall joints, cabinets, chairs, lamps, cushions, rugs, objects on shelves, artwork. Same position, exact same count, proportions, colors and kind of material. Do not add, remove, move or redesign any of them.',
+  'PLACEHOLDERS, do not copy their look: trees, shrubs, lawn, water, sky and distant background in the screenshot are crude low-polygon stand-ins.',
+  'Vegetation, the most important correction: imagine every drawn tree deleted, leaving only a mark on the ground. At each mark plant a different real tree, a large mature broadleaf specimen such as an oak, tipuana or ficus, of similar height. Its crown is full, rounded and dense, made of overlapping masses of small leaves that hide most of the branches and almost all of the sky behind them, dark and shaded inside, lit at the edges. If the result shows the same trunk forks as the screenshot, bare spreading branches, or thin crowns with separate leaves against the sky, it is wrong. This applies to every tree, in any light, including those behind the building and at the edges of the frame. Shrubs and ornamental grasses look lush and professionally landscaped. The lawn is real mown grass with individual blades, subtle color variation and no repeating pattern. Behind the site, a believable wooded landscape softened by distance and haze.',
+  'Materials: the screenshot textures are flat repeating swatches. Render each as the real material at true scale: concrete with subtle formwork marks, pores and tonal variation; wood with unique continuous grain on every board; stone, metal, woven fabric and leather with fine surface detail, soft rounded edges, real joints and slight wear. Glass shows faint, correct reflections and stays transparent. Upholstery, bedding and curtains have weight, seams, folds and gentle creases.',
+  'Light behaves physically: one coherent light direction, soft contact shadows where objects meet the floor, bounced color between surfaces, natural falloff, highlights that keep detail. The screenshot lighting is meaningless; relight everything.',
+  'Camera: full-frame body, 24mm tilt-shift lens, f/8, straight verticals, crisp fine detail from foreground to background, natural dynamic range, restrained, slightly desaturated color grading like an architecture magazine, true blacks in the shadows, no oversharpening, no HDR look, no glowing or oversaturated wood, grass or water.',
+  'Remove black outlines, axes and software interface. No people, text or watermark.',
+  'Light: ',
+].join('\n')
 
 export const isLight = (value: unknown): value is string =>
   typeof value === 'string' && Object.hasOwn(LIGHTS, value)
 
 export const buildPrompt = (light: string, notes: string) =>
-  BASE_PROMPT + LIGHTS[light] + (notes ? ` Additional notes from the architect: ${notes}` : '')
+  BASE_PROMPT + LIGHTS[light] + (notes ? ` \nNotes from the architect, which take priority over the placeholders above: ${notes}` : '')
 
 export class HttpError extends Error {
   status: number

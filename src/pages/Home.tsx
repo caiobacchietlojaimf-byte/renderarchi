@@ -10,6 +10,9 @@ import { LIGHTS, lightLabel, type LightId } from '../lib/lights'
 import { keepPrint } from '../lib/print'
 import { useSession } from '../lib/useSession'
 
+// Em tela em pé, a capa 16:9 cobre a altura e fica mais larga que a janela.
+const HERO_SIZES = 'max(100vw, 178vh)'
+
 const NAV = [
   ['#projetos', 'Projetos'],
   ['#como-funciona', 'Como funciona'],
@@ -85,10 +88,10 @@ function Hero() {
       <Compare
         className="h-[max(100svh,640px)] [--knob:38%]" start={46} tags={false}
         label="Comparar o print do modelo com o render"
-        before={<Scene name="casa-print" alt="Print do modelo 3D de uma casa com piscina" eager className="object-[42%_50%]" />}
+        before={<Scene name="casa-print" alt="Print do modelo 3D de uma casa com piscina" eager sizes={HERO_SIZES} className="object-[42%_50%]" />}
         after={seen.map((id) => (
           <div key={id} className={`absolute inset-0 transition-opacity duration-700 ${id === light ? 'opacity-100' : 'opacity-0'}`} aria-hidden={id !== light}>
-            <Scene name={`casa-${id}`} alt={`A mesma casa em render fotorrealista, luz: ${lightLabel(id)}`} eager className="object-[42%_50%]" />
+            <Scene name={`casa-${id}`} alt={`A mesma casa em render fotorrealista, luz: ${lightLabel(id)}`} eager sizes={HERO_SIZES} className="object-[42%_50%]" />
           </div>
         ))}
       />
@@ -145,7 +148,7 @@ function Projects() {
       <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
         <h2 className="title max-w-[13ch] text-[clamp(2.4rem,4.6vw,4rem)]">Arraste e confira linha por linha.</h2>
         <p className="max-w-[27rem] text-lg leading-relaxed text-soft">
-          Modelamos estes ambientes em 3D, tiramos o print e geramos o render com a mesma IA do estúdio, sem retoque.
+          Modelamos estes ambientes em 3D, tiramos o print e geramos o render com a mesma IA do estúdio. Para esta página, ampliamos o resultado para 4K.
         </p>
       </div>
       <div className="grid gap-x-6 gap-y-12 md:grid-cols-2">
