@@ -12,9 +12,9 @@ export interface Plan {
 
 // Os planos são editados no painel adm. Estes valores só aparecem enquanto o banco não responde.
 const FALLBACK: Plan[] = [
-  { id: 'starter', name: 'Starter', cents: 1990, images: 20, highlight: false },
-  { id: 'pro', name: 'Pro', cents: 3990, images: 50, highlight: true },
-  { id: 'max', name: 'Max', cents: 14990, images: null, highlight: false },
+  { id: 'starter', name: 'Starter', cents: 1990, images: 50, highlight: false },
+  { id: 'pro', name: 'Pro', cents: 3990, images: 100, highlight: true },
+  { id: 'max', name: 'Max', cents: 12990, images: null, highlight: false },
 ]
 
 export const INCLUDES = ['Mesma câmera e mesma geometria do print', 'Cinco luzes e ajustes por texto', 'Pastas inteiras de uma vez', 'Biblioteca, projetos e download']

@@ -91,7 +91,7 @@ export default function Account() {
       </Section>
 
       <Section title="Créditos" text={usage.unlimited ? 'Seu plano não gasta créditos.' : 'Cada render ou ajuste usa 1 crédito. Se a geração falhar, ele volta.'}>
-        <p className="text-3xl font-semibold text-navy tabular-nums">{usage.unlimited ? 'Sem limite' : balance === null ? 'Indisponível' : credits(balance)}</p>
+        <p className="text-3xl font-semibold text-ink tabular-nums">{usage.unlimited ? 'Sem limite' : balance === null ? 'Indisponível' : credits(balance)}</p>
         <p className="mt-1 text-soft">{done}{more ? '+' : ''} {done === 1 ? 'imagem guardada' : 'imagens guardadas'}</p>
       </Section>
 

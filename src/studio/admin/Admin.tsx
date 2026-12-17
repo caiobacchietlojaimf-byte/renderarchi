@@ -39,7 +39,7 @@ export default function Admin() {
             <li key={id}>
               <NavLink
                 to={id === 'dashboard' ? '/app/admin' : `/app/admin/${id}`} end
-                className={({ isActive }) => `block border-b-2 py-3 font-medium whitespace-nowrap ${isActive ? 'border-navy text-ink' : 'border-transparent text-soft hover:text-ink'}`}
+                className={({ isActive }) => `block border-b-2 py-3 font-medium whitespace-nowrap ${isActive ? 'border-ink text-ink' : 'border-transparent text-soft hover:text-ink'}`}
               >
                 {label}
               </NavLink>

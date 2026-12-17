@@ -120,7 +120,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           <NavLink to="/app/massa" onClick={onNavigate} className="mb-3 block rounded-xl bg-paper p-4">
             <span className="flex justify-between text-[15px] font-medium"><span>Gerando renders</span><span className="tabular-nums">{finished}/{jobs.length}</span></span>
             <span className="mt-2.5 block h-1.5 overflow-hidden rounded-full bg-line">
-              <span className="block h-full rounded-full bg-navy transition-[width] duration-500" style={{ width: `${(finished / jobs.length) * 100}%` }} />
+              <span className="block h-full rounded-full bg-ink transition-[width] duration-500" style={{ width: `${(finished / jobs.length) * 100}%` }} />
             </span>
           </NavLink>
         )}
@@ -169,7 +169,7 @@ function AccountMenu({ onNavigate }: { onNavigate: () => void }) {
         <div id="menu-conta" className="absolute inset-x-0 bottom-full z-10 mb-2 rounded-2xl border border-line bg-lift p-2 shadow-[0_16px_48px_rgb(0_0_0/.2)]">
           <div className="px-3 pt-2 pb-3">
             {name !== email && <p className="mb-3 truncate text-[15px] text-soft">{email}</p>}
-            <p className="mb-3 flex items-baseline justify-between gap-3"><span className="text-soft">Créditos</span><span className="text-lg font-semibold text-navy tabular-nums">{usage.unlimited ? 'Sem limite' : balance ?? '–'}</span></p>
+            <p className="mb-3 flex items-baseline justify-between gap-3"><span className="text-soft">Créditos</span><span className="text-lg font-semibold text-ink tabular-nums">{usage.unlimited ? 'Sem limite' : balance ?? '–'}</span></p>
             <CreditBar />
           </div>
           <div className="grid gap-0.5 border-t border-line py-2">
@@ -189,7 +189,7 @@ function AccountMenu({ onNavigate }: { onNavigate: () => void }) {
         onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="menu-conta" aria-label={`Menu da conta de ${name}`}
         className="flex w-full items-center gap-3 rounded-2xl border border-line bg-paper p-2.5 text-left transition-colors hover:border-ink"
       >
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-navy text-lg font-semibold text-sheet uppercase" aria-hidden="true">{name.charAt(0)}</span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-lg font-semibold text-sheet uppercase" aria-hidden="true">{name.charAt(0)}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold">{name}</span>
           <span className="block truncate text-[15px] text-soft">Plano {usage.planName}</span>

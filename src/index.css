@@ -8,7 +8,6 @@
   --color-soft: #595956;
   --color-line: #cdcdc8;
   --color-clay: #c2492a;
-  --color-navy: #1f3b63;
   --color-slab: #1b1b19;
   --font-sans: 'Archivo', system-ui, sans-serif;
 }
@@ -22,7 +21,6 @@
   --color-soft: #a8a8a3;
   --color-line: #3b3b38;
   --color-clay: #e8714f;
-  --color-navy: #8fb1e0;
   --color-slab: #2c2c2a;
   color-scheme: dark;
 }
@@ -50,7 +48,7 @@ button:not(:disabled), [role='button'], summary { cursor: pointer; }
   .btn {
     @apply inline-flex items-center justify-center gap-2.5 rounded-full px-7 py-3.5 text-[15px] font-semibold whitespace-nowrap transition duration-200 active:scale-[.98] disabled:opacity-45 disabled:pointer-events-none;
   }
-  .btn-ink { @apply bg-ink text-sheet hover:bg-navy; }
+  .btn-ink { @apply bg-ink text-sheet hover:opacity-85; }
   .btn-light { @apply bg-sheet text-ink hover:bg-white; }
   .btn-line { @apply border border-line hover:border-ink; }
   .field {

@@ -21,12 +21,12 @@ export default function PlanCards({ plans, current, action }: {
             <motion.div
               initial={still ? false : { y: 50 }} whileInView={{ y: 0 }} viewport={{ once: true }}
               transition={{ type: 'spring', stiffness: 100, damping: 22, delay: index * 0.08 }}
-              className={`relative flex h-full flex-col overflow-hidden rounded-2xl bg-sheet px-6 pt-12 pb-7 text-center @5xl:px-9 ${plan.highlight ? 'border-2 border-navy' : 'border border-line'}`}
+              className={`relative flex h-full flex-col overflow-hidden rounded-2xl bg-sheet px-6 pt-12 pb-7 text-center @5xl:px-9 ${plan.highlight ? 'border-2 border-ink' : 'border border-line'}`}
             >
               {plan.id === current
                 ? <p className="absolute top-0 right-0 rounded-bl-xl bg-ink px-3.5 py-1.5 text-[15px] font-semibold text-sheet">Seu plano</p>
                 : plan.highlight && (
-                  <p className="absolute top-0 right-0 flex items-center gap-1.5 rounded-bl-xl bg-navy px-3.5 py-1.5 text-[15px] font-semibold text-sheet">
+                  <p className="absolute top-0 right-0 flex items-center gap-1.5 rounded-bl-xl bg-ink px-3.5 py-1.5 text-[15px] font-semibold text-sheet">
                     <Star className="size-4 fill-current" aria-hidden="true" /> Recomendado
                   </p>
                 )}
@@ -41,11 +41,11 @@ export default function PlanCards({ plans, current, action }: {
               </p>
               <ul className="mt-8 mb-8 grid gap-3.5 text-left">
                 {[monthly(plan.images), ...INCLUDES].map((item, i) => (
-                  <li key={item} className={`flex gap-3 ${i ? '' : 'font-semibold'}`}><Check className="mt-1 size-4 shrink-0 text-navy" strokeWidth={2.4} aria-hidden="true" /> {item}</li>
+                  <li key={item} className={`flex gap-3 ${i ? '' : 'font-semibold'}`}><Check className="mt-1 size-4 shrink-0 text-ink" strokeWidth={2.4} aria-hidden="true" /> {item}</li>
                 ))}
               </ul>
               <div className="mt-auto border-t border-line pt-6">
-                {action(plan, `btn w-full !py-4 ${plan.highlight ? 'bg-navy text-sheet hover:bg-ink' : 'border border-ink hover:bg-ink hover:text-sheet'}`)}
+                {action(plan, `btn w-full !py-4 ${plan.highlight ? 'btn-ink' : 'border border-ink hover:bg-ink hover:text-sheet'}`)}
               </div>
             </motion.div>
           </li>

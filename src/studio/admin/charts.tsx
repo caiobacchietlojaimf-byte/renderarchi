@@ -42,7 +42,7 @@ export function Columns({ title, points, format, unit = 1 }: {
                   onPointerEnter={() => setActive(index)} onClick={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(null)}
                 >
                   <span
-                    className={`w-full max-w-6 rounded-t bg-navy transition-opacity ${active !== null && active !== index ? 'opacity-40' : ''}`}
+                    className={`w-full max-w-6 rounded-t bg-ink transition-opacity ${active !== null && active !== index ? 'opacity-40' : ''}`}
                     style={{ height: `${(point.value / top) * 100}%` }}
                   />
                 </button>
@@ -85,7 +85,7 @@ export function Rows({ title, points, empty }: { title: string; points: Point[];
               <span className="min-w-0 truncate">{point.label}</span>
               <span className="font-medium tabular-nums">{point.value.toLocaleString('pt-BR')}</span>
             </p>
-            <div className="mt-1.5 h-2"><div className="h-full rounded-r bg-navy" style={{ width: `${(point.value / max) * 100}%` }} /></div>
+            <div className="mt-1.5 h-2"><div className="h-full rounded-r bg-ink" style={{ width: `${(point.value / max) * 100}%` }} /></div>
           </li>
         ))}
       </ul>

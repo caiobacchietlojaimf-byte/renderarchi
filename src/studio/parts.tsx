@@ -33,7 +33,7 @@ export function CreditBar({ onDark }: { onDark?: boolean }) {
   return (
     <div>
       <div className={`h-2 overflow-hidden rounded-full ${onDark ? 'bg-white/20' : 'bg-line'}`}>
-        <div className={`h-full rounded-full ${onDark ? 'bg-white' : 'bg-navy'} transition-[width] duration-500`} style={{ width: `${total ? ((balance ?? 0) / total) * 100 : 0}%` }} />
+        <div className={`h-full rounded-full ${onDark ? 'bg-white' : 'bg-ink'} transition-[width] duration-500`} style={{ width: `${total ? ((balance ?? 0) / total) * 100 : 0}%` }} />
       </div>
       <p className={`mt-2 text-[15px] tabular-nums ${onDark ? 'text-white/80' : 'text-soft'}`}>{usage.used} {usage.used === 1 ? 'usado' : 'usados'} de {total}</p>
     </div>
@@ -62,7 +62,7 @@ export function LightPicker({ value, onChange, multiple, row }: {
             <span className="block overflow-hidden rounded-xl border-2 border-transparent bg-sheet peer-checked:border-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-clay">
               <img src={`/cenas/casa-${id}-960.webp`} alt="" loading="lazy" className="aspect-[2/1] w-full object-cover" />
               {value.includes(id) && (
-                <span className="absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-navy text-sheet" aria-hidden="true"><Check className="size-3.5" strokeWidth={2.6} /></span>
+                <span className="absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-ink text-sheet" aria-hidden="true"><Check className="size-3.5" strokeWidth={2.6} /></span>
               )}
               <span className={`block truncate px-2.5 py-2 font-medium sm:px-3 sm:text-[15px] ${row ? 'text-[13px]' : 'text-[15px]'}`}>{label}</span>
             </span>

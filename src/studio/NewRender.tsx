@@ -112,7 +112,7 @@ export default function NewRender() {
           <ExtrasPicker value={extras} onChange={setExtras} />
           <label className="flex items-center gap-3 font-medium">
             <input
-              type="checkbox" className="size-5 accent-navy" checked={several}
+              type="checkbox" className="size-5 accent-ink" checked={several}
               onChange={() => { setSeveral(!several); if (several) setLights(lights.slice(0, 1)) }}
             />
             Gerar em várias luzes de uma vez

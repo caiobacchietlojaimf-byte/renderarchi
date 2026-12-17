@@ -42,7 +42,7 @@ export default function Orders() {
                 <p className="font-medium">{order.plan}, {order.cents ? money(order.cents) : 'cortesia'}</p>
                 <p className="text-soft">{monthly(order.images)}</p>
               </div>
-              <p className="flex items-center gap-2 font-medium"><Icon className={`size-4 ${order.status === 'pago' ? 'text-navy' : 'text-soft'}`} aria-hidden="true" /> {label}</p>
+              <p className="flex items-center gap-2 font-medium"><Icon className={`size-4 ${order.status === 'pago' ? 'text-ink' : 'text-soft'}`} aria-hidden="true" /> {label}</p>
               <div className="flex flex-wrap gap-2 empty:hidden xl:justify-end">
                 {order.status === 'pendente' && (
                   <>

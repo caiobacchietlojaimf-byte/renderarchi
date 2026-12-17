@@ -38,7 +38,7 @@ export default function Plans() {
       <div className="mb-5 empty:hidden"><Failure>{error}</Failure></div>
 
       {pending && (
-        <section role="status" className="mb-5 flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-navy p-6">
+        <section role="status" className="mb-5 flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-ink p-6">
           <div className="max-w-[44rem]">
             <h2 className="text-xl font-semibold">Pedido {pending.number}: plano {pending.plan_name}, {money(pending.price_cents)}</h2>
             <p className="mt-1.5 leading-relaxed text-soft">Seu pedido está registrado. O pagamento online ainda não está disponível no site; o plano começa assim que o pagamento for confirmado.</p>
@@ -55,7 +55,7 @@ export default function Plans() {
         </div>
         <div>
           <p className="text-soft">Disponível agora</p>
-          <p className="mt-1 mb-4 text-4xl font-semibold text-navy tabular-nums">{usage.unlimited ? 'Sem limite' : balance === null ? 'Indisponível' : credits(balance)}</p>
+          <p className="mt-1 mb-4 text-4xl font-semibold text-ink tabular-nums">{usage.unlimited ? 'Sem limite' : balance === null ? 'Indisponível' : credits(balance)}</p>
           <CreditBar />
         </div>
       </section>

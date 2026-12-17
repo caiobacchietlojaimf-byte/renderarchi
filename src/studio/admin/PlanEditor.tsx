@@ -81,12 +81,12 @@ function PlanForm({ plan, onSaved, onCancel }: { plan?: AdminPlan; onSaved: () =
             defaultValue={plan?.images ?? ''} placeholder={unlimited ? 'Sem limite' : '50'} className="field !bg-lift font-normal tabular-nums disabled:opacity-60"
           />
         </label>
-        <label className={box}><input type="checkbox" className="size-5 accent-navy" checked={unlimited} onChange={() => setUnlimited(!unlimited)} /> Sem limite</label>
+        <label className={box}><input type="checkbox" className="size-5 accent-ink" checked={unlimited} onChange={() => setUnlimited(!unlimited)} /> Sem limite</label>
       </div>
       <div className="grid gap-3 border-t border-line pt-5">
-        <label className={box}><input name="active" type="checkbox" className="size-5 accent-navy" defaultChecked={plan?.active ?? true} /> À venda no site</label>
+        <label className={box}><input name="active" type="checkbox" className="size-5 accent-ink" defaultChecked={plan?.active ?? true} /> À venda no site</label>
         {/* A chave refaz a caixa quando outro plano assume o destaque. */}
-        <label key={String(plan?.highlight)} className={box}><input name="highlight" type="checkbox" className="size-5 accent-navy" defaultChecked={plan?.highlight} /> Mostrar como recomendado</label>
+        <label key={String(plan?.highlight)} className={box}><input name="highlight" type="checkbox" className="size-5 accent-ink" defaultChecked={plan?.highlight} /> Mostrar como recomendado</label>
       </div>
       <Failure>{error}</Failure>
       <div className="flex flex-wrap items-center gap-3">
