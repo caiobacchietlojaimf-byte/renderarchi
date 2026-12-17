@@ -1,65 +1,85 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #faf5f0;
-  --color-brand-100: #f0e4d4;
-  --color-brand-200: #e0c7a5;
-  --color-brand-300: #cda574;
-  --color-brand-400: #be8a52;
-  --color-brand-500: #b07640;
-  --color-brand-600: #975f35;
-  --color-brand-700: #7d492e;
-  --color-brand-800: #683d2b;
-  --color-brand-900: #583427;
-  --color-brand-950: #321a13;
-
-  --color-surface-50: #f8f8f6;
-  --color-surface-100: #f0eeeb;
-  --color-surface-200: #e0ddd6;
-  --color-surface-300: #ccc7bb;
-  --color-surface-400: #b6ae9e;
-  --color-surface-500: #a69c8a;
-  --color-surface-600: #968a76;
-  --color-surface-700: #7d7363;
-  --color-surface-800: #675f53;
-  --color-surface-900: #564f46;
-  --color-surface-950: #2d2924;
-
-  --font-sans: 'Inter', system-ui, sans-serif;
-  --font-display: 'Playfair Display', Georgia, serif;
+  --color-paper: #ebebe8;
+  --color-sheet: #f6f6f4;
+  --color-ink: #121211;
+  --color-soft: #595956;
+  --color-line: #cdcdc8;
+  --color-clay: #c2492a;
+  --font-sans: 'Archivo', system-ui, sans-serif;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
 body {
-  font-family: var(--font-sans);
-  background-color: #0a0a0a;
-  color: #f5f5f5;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+button:not(:disabled), [role='button'], summary { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--color-clay); outline-offset: 3px; }
+::selection { background: var(--color-clay); color: #fff; }
+
+@layer components {
+  .title {
+    font-stretch: 82%;
+    font-weight: 850;
+    line-height: 0.95;
+    letter-spacing: -0.025em;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-full px-7 py-3.5 text-[15px] font-semibold whitespace-nowrap transition duration-200 active:scale-[.98] disabled:opacity-45 disabled:pointer-events-none;
+  }
+  .btn-ink { @apply bg-ink text-sheet hover:bg-clay; }
+  .btn-light { @apply bg-sheet text-ink hover:bg-white; }
+  .btn-line { @apply border border-line hover:border-ink; }
+  .field {
+    @apply w-full rounded-xl border border-line bg-sheet px-4 py-3 text-base placeholder:text-soft/70 focus:border-ink focus:outline-none;
+  }
+  .wrap { @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8; }
+
+  /* Cantos de enquadramento, como o visor de uma câmera */
+  .frame { position: relative; }
+  .frame::before, .frame::after {
+    content: '';
+    position: absolute;
+    inset: 14px;
+    pointer-events: none;
+    --c: currentColor;
+    background:
+      linear-gradient(var(--c), var(--c)) 0 0 / 18px 1px,
+      linear-gradient(var(--c), var(--c)) 0 0 / 1px 18px,
+      linear-gradient(var(--c), var(--c)) 100% 100% / 18px 1px,
+      linear-gradient(var(--c), var(--c)) 100% 100% / 1px 18px;
+    background-repeat: no-repeat;
+  }
+  .frame::after { transform: scaleX(-1); }
 }
 
-::selection {
-  background-color: #b0764080;
-  color: white;
+.compare { --x: 50%; position: relative; overflow: hidden; user-select: none; }
+.compare > .over { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
+.compare > input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  opacity: 0; cursor: ew-resize; touch-action: pan-y;
 }
-
-::-webkit-scrollbar {
-  width: 6px;
+.compare > .bar {
+  position: absolute; inset-block: 0; left: var(--x); width: 2px; margin-left: -1px;
+  background: #fff; pointer-events: none;
 }
-
-::-webkit-scrollbar-track {
-  background: #111;
+.compare > .bar > span {
+  position: absolute; top: var(--knob, 50%); left: 50%; translate: -50% -50%;
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 99px;
+  background: #fff; color: var(--color-ink); box-shadow: 0 4px 18px rgb(0 0 0 / .28);
 }
+.compare > input:focus-visible ~ .bar > span { outline: 3px solid var(--color-clay); }
 
-::-webkit-scrollbar-thumb {
-  background: #333;
-  border-radius: 3px;
-}
+@keyframes scan { from { top: 0 } to { top: 100% } }
+.scan { animation: scan 2.8s ease-in-out infinite alternate; }
 
-::-webkit-scrollbar-thumb:hover {
-  background: #555;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
