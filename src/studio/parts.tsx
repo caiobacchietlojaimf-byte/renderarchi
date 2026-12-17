@@ -20,11 +20,15 @@ export function Failure({ children }: { children: ReactNode }) {
   return children ? <p role="alert" className="font-medium text-clay">{children}</p> : null
 }
 
+export const longDate = (date: string) => new Date(date).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
 export const credits = (amount: number) => `${amount} ${amount === 1 ? 'crédito' : 'créditos'}`
 
 /** Quanto do total recebido ainda está disponível. */
 export function CreditBar({ onNavy }: { onNavy?: boolean }) {
   const { balance, usage } = useStudio()
+  if (usage.unlimited) {
+    return <p className={`text-[15px] tabular-nums ${onNavy ? 'text-white/80' : 'text-soft'}`}>{usage.month} {usage.month === 1 ? 'imagem gerada' : 'imagens geradas'} neste mês</p>
+  }
   const total = (balance ?? 0) + usage.used
   return (
     <div>

@@ -1,19 +1,42 @@
+import { useEffect, useState } from 'react'
+import { supabase } from './supabase'
+
 export interface Plan {
   id: string
   name: string
-  price?: string
-  includes: string[]
-  checkout?: string
+  cents: number
+  /** Imagens por mês; null é sem limite. */
+  images: number | null
+  highlight: boolean
 }
 
-// Para vender um plano, acrescente-o aqui com preço e link de pagamento.
-// O id é o mesmo da coluna `plan` da tabela credits.
-export const PLANS: Plan[] = [
-  {
-    id: 'gratis',
-    name: 'Grátis',
-    includes: ['3 créditos ao criar a conta', 'Render único e em massa', 'Ajustes por texto e todas as luzes', 'Biblioteca, projetos e download em zip'],
-  },
+// Os planos são editados no painel adm. Estes valores só aparecem enquanto o banco não responde.
+const FALLBACK: Plan[] = [
+  { id: 'starter', name: 'Starter', cents: 1990, images: 20, highlight: false },
+  { id: 'pro', name: 'Pro', cents: 3990, images: 50, highlight: true },
+  { id: 'max', name: 'Max', cents: 14990, images: null, highlight: false },
 ]
 
-export const planOf = (id: string) => PLANS.find((plan) => plan.id === id) ?? { ...PLANS[0], id, name: id }
+export const INCLUDES = ['Mesma câmera e mesma geometria do print', 'Cinco luzes e ajustes por texto', 'Pastas inteiras de uma vez', 'Biblioteca, projetos e download']
+
+const number = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export const price = (cents: number) => number.format(cents / 100)
+export const money = (cents: number) => `R$ ${price(cents)}`
+export const monthly = (images: number | null) => (images === null ? 'Imagens sem limite' : `${images} ${images === 1 ? 'imagem' : 'imagens'} por mês`)
+
+let known: Plan[] | null = null
+
+/** Planos à venda, na ordem definida no painel. */
+export function usePlans() {
+  const [plans, setPlans] = useState(known ?? FALLBACK)
+  useEffect(() => {
+    let alive = true
+    supabase.from('plans').select('id, name, price_cents, images, highlight').eq('active', true).order('sort').then(({ data }) => {
+      if (!data) return
+      known = data.map(({ price_cents, ...plan }) => ({ ...plan, cents: price_cents }))
+      if (alive) setPlans(known)
+    })
+    return () => { alive = false }
+  }, [])
+  return plans
+}

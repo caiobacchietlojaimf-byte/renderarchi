@@ -1,14 +1,11 @@
 import {
   ASPECTS, BUCKET, HttpError, admin, buildEditPrompt, buildPrompt, cleanExtras, handle, imageFormat, isLight,
-  makeJpeg, makeThumb, printPath, refusal, requireUser, resultPath, thumbPath, videoApi, type Admin,
+  makeJpeg, makeThumb, printPath, refusal, requireUser, resultPath, text, thumbPath, UUID, videoApi, type Admin,
 } from './_lib.js'
 import { fillVoid, matchColors } from './_color.js'
 
 const STALE_MS = 20 * 60 * 1000
 const MAX_BASE64 = 4_000_000
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
-
-const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
 
 // A imagem de partida vem no pedido ou de um render que a pessoa já tem.
 async function readSource(db: Admin, userId: string, source: string, edit: boolean) {
@@ -76,7 +73,11 @@ export const POST = (request: Request) =>
       p_kind: edit ? 'edit' : 'render', p_extras: extras,
     })
     if (error) throw error
-    if (!id) throw new HttpError(402, 'Seus créditos acabaram.')
+    if (!id) {
+      const account = await db.from('credits').select('*').eq('user_id', user.id).maybeSingle()
+      if (account.data?.blocked) throw new HttpError(403, 'Sua conta está bloqueada para novos renders.')
+      throw new HttpError(402, 'Seus créditos acabaram.')
+    }
 
     let reason = 'Falha interna ao iniciar.'
     try {

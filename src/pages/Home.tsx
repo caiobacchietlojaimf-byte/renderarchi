@@ -5,8 +5,10 @@ import { Link, useNavigate } from 'react-router-dom'
 import Compare from '../components/Compare'
 import Dropzone from '../components/Dropzone'
 import Logo from '../components/Logo'
+import PlanCards from '../components/PlanCards'
 import Scene from '../components/Scene'
 import { LIGHTS, lightLabel, type LightId } from '../lib/lights'
+import { money, usePlans } from '../lib/plans'
 import { keepPrint } from '../lib/print'
 import { useSession } from '../lib/useSession'
 
@@ -15,6 +17,7 @@ const HERO_SIZES = '(min-width: 1024px) max(100vw, 178vh), max(100vw, 100vh)'
 
 const NAV = [
   ['#projetos', 'Projetos'],
+  ['#planos', 'Planos'],
   ['#como-funciona', 'Como funciona'],
   ['#duvidas', 'Dúvidas'],
 ]
@@ -27,6 +30,7 @@ export default function Home() {
         <Hero />
         <Send />
         <Projects />
+        <Pricing />
         <Manifesto />
         <Steps />
         <Cinema />
@@ -78,6 +82,7 @@ function Header() {
 function Hero() {
   const [light, setLight] = useState<LightId>('anoitecer')
   const [seen, setSeen] = useState<LightId[]>(['anoitecer'])
+  const cheapest = Math.min(...usePlans().map((plan) => plan.cents))
   const pick = (id: LightId) => {
     setSeen((list) => (list.includes(id) ? list : [...list, id]))
     setLight(id)
@@ -105,7 +110,10 @@ function Hero() {
           </p>
           <div className="pointer-events-auto mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-6 lg:mt-7">
             <Link to="/upload" className="btn btn-light !px-8 !py-4 max-sm:w-full">Enviar meu print <ArrowRight className="size-5" /></Link>
-            <span className="text-[15px] text-white/80 max-sm:w-full max-sm:text-center">3 renders grátis, sem cartão</span>
+            <p className="text-[15px] leading-relaxed text-white/80 max-sm:w-full max-sm:text-center">
+              3 renders grátis, sem cartão
+              {Number.isFinite(cheapest) && <><br /><a href="#planos" className="font-medium text-white underline underline-offset-4">Planos a partir de {money(cheapest)} por mês</a></>}
+            </p>
           </div>
         </div>
         {/* No celular, miniaturas da casa em cada luz; no computador, a barra sobre a foto. */}
@@ -175,6 +183,25 @@ function Projects() {
   )
 }
 
+function Pricing() {
+  const plans = usePlans()
+  const session = useSession()
+  if (!plans.length) return null
+  return (
+    <section id="planos" className="border-t border-line bg-[radial-gradient(var(--color-line)_1.2px,transparent_1.2px)] bg-[size:26px_26px] py-24 lg:py-32">
+      <div className="wrap">
+        <div className="mx-auto mb-14 max-w-[46rem] text-center lg:mb-20">
+          <h2 className="title text-[clamp(2.4rem,4.6vw,4rem)]">Escolha pelo número de imagens.</h2>
+          <p className="mt-5 text-lg leading-relaxed text-soft">Planos mensais. Comece com 3 renders grátis e assine quando precisar de mais.</p>
+        </div>
+        <PlanCards plans={plans} action={(plan, className) => (
+          <Link to={session ? `/app/planos?plano=${plan.id}` : `/auth?modo=criar&plano=${plan.id}`} className={className}>Assinar {plan.name}</Link>
+        )} />
+      </div>
+    </section>
+  )
+}
+
 const MANIFESTO = 'O projeto você já resolveu. Falta o cliente enxergar a luz da tarde na parede de concreto, antes de a parede existir.'.split(' ')
 
 function Manifesto() {
@@ -239,6 +266,7 @@ const QUESTIONS = [
   ['O render muda o meu projeto?', 'A imagem é gerada para manter câmera, volumes, móveis e cores do print. Como é uma inteligência artificial, pequenos detalhes podem variar. Use o comparador para conferir antes de apresentar.'],
   ['Qual print funciona melhor?', 'Uma captura nítida, com as texturas aplicadas e sem menus por cima. Quanto mais claro o modelo estiver no print, mais fiel fica o render.'],
   ['O que está incluído no teste?', 'Três renders por conta, sem cartão. Se uma geração falhar, o crédito volta sozinho.'],
+  ['Como funcionam os planos?', 'São mensais. As imagens entram na conta quando o pagamento é confirmado, e as que sobrarem no fim do mês continuam com você. No plano sem limite, você gera quantas quiser enquanto ele estiver ativo, duas por vez.'],
   ['Quem vê as minhas imagens?', 'Seus prints e renders ficam guardados na sua conta, em armazenamento privado. Para gerar a imagem, o print é enviado ao serviço de inteligência artificial que usamos.'],
 ]
 

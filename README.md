@@ -16,3 +16,8 @@ Na Vercel, cadastre as mesmas quatro variáveis. `VIDEOAPI_KEY` e `SUPABASE_SECR
 A área logada fica em `/app` (`src/studio`). A fila do render em massa roda no navegador, dois pedidos por vez, que é o limite da chave da VideoAPI.
 O navegador só altera projetos, nome, favorito e projeto de um render; créditos, geração e exclusão passam por `/api`.
 Antes de publicar uma versão com migração nova, execute a migração.
+
+## Planos e painel adm
+
+Planos, preços e limites ficam na tabela `plans` e são editados em `/app/admin/planos`. Quem é administrador se define só no banco (`credits.admin`).
+Ainda não há gateway: assinar cria um pedido `pendente`, e confirmar o pagamento em `/app/admin/pedidos` ativa o plano por um mês (`settle_order`). Um gateway futuro só precisa chamar a mesma função.

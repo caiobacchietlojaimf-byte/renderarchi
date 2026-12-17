@@ -67,7 +67,7 @@ const fail = (error: { code?: string } | null) => {
 
 export default function Account() {
   const navigate = useNavigate()
-  const { session, balance, renders, more } = useStudio()
+  const { session, balance, usage, renders, more } = useStudio()
   const [removing, setRemoving] = useState(false)
   const prefs = readPrefs(session)
   const email = session.user.email ?? ''
@@ -90,8 +90,8 @@ export default function Account() {
         </SaveForm>
       </Section>
 
-      <Section title="Créditos" text="Cada render ou ajuste usa 1 crédito. Se a geração falhar, ele volta.">
-        <p className="text-3xl font-semibold text-navy tabular-nums">{balance === null ? 'Indisponível' : credits(balance)}</p>
+      <Section title="Créditos" text={usage.unlimited ? 'Seu plano não gasta créditos.' : 'Cada render ou ajuste usa 1 crédito. Se a geração falhar, ele volta.'}>
+        <p className="text-3xl font-semibold text-navy tabular-nums">{usage.unlimited ? 'Sem limite' : balance === null ? 'Indisponível' : credits(balance)}</p>
         <p className="mt-1 text-soft">{done}{more ? '+' : ''} {done === 1 ? 'imagem guardada' : 'imagens guardadas'}</p>
       </Section>
 

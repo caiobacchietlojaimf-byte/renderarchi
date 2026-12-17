@@ -16,5 +16,6 @@ export const DELETE = (request: Request) =>
     }
     const { error } = await db.auth.admin.deleteUser(user.id)
     if (error) throw error
+    await db.from('logs').insert({ type: 'conta', detail: 'Conta excluída pela própria pessoa' })
     return { deleted: true }
   })

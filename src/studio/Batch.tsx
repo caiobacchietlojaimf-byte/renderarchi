@@ -9,7 +9,7 @@ import { credits, ExtrasPicker, Failure, LightPicker, MoreDetails, Notes, PageHe
 import { useStudio, type Job } from './store'
 
 export default function Batch() {
-  const { session, balance, staged, setStaged, enqueue, jobs } = useStudio()
+  const { session, room, usage, staged, setStaged, enqueue, jobs } = useStudio()
   const [prefs] = useState(() => readPrefs(session))
   const [lights, setLights] = useState<LightId[]>([prefs.light])
   const [extras, setExtras] = useState<string[]>([])
@@ -35,7 +35,7 @@ export default function Batch() {
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({ onDrop: add, noClick: true, noKeyboard: true })
 
   const total = staged.length * lights.length
-  const allowed = balance === null ? total : Math.min(total, balance)
+  const allowed = Math.min(total, room)
 
   const remove = (key: string) => setStaged((list) => list.filter((item) => {
     if (item.key === key) URL.revokeObjectURL(item.url)
@@ -129,8 +129,8 @@ export default function Batch() {
               </button>
               <p className="mt-3 text-center text-[15px] text-soft">
                 {allowed < total
-                  ? `São ${total} renders e você tem ${credits(balance ?? 0)}.`
-                  : `${staged.length} × ${lights.length} ${lights.length === 1 ? 'luz' : 'luzes'}. Usa ${credits(total)}.`}
+                  ? `São ${total} renders e você tem ${credits(room)}.`
+                  : `${staged.length} × ${lights.length} ${lights.length === 1 ? 'luz' : 'luzes'}.${usage.unlimited ? '' : ` Usa ${credits(total)}.`}`}
               </p>
             </div>
           </div>

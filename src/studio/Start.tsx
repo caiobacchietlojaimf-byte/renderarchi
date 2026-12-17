@@ -1,6 +1,5 @@
 import { ArrowRight, FolderOpen, Sparkles, Wand2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { planOf } from '../lib/plans'
 import { CreditBar, RenderGrid } from './parts'
 import { useStudio } from './store'
 
@@ -15,7 +14,7 @@ export default function Start() {
   const latest = renders.find((render) => render.status === 'done')
   const kept = renders.filter((render) => render.status === 'done').length
   const numbers = [
-    { label: 'Créditos usados', value: usage.used, note: 'desde o começo' },
+    { label: 'Imagens geradas', value: usage.used, note: 'desde o começo' },
     { label: 'Imagens neste mês', value: usage.month, note: 'renders e ajustes' },
     { label: 'Créditos devolvidos', value: usage.refunded, note: 'por falha na geração' },
     { label: 'Na biblioteca', value: `${kept}${more ? '+' : ''}`, note: 'imagens guardadas' },
@@ -33,10 +32,10 @@ export default function Start() {
       <section aria-label="Plano e créditos" className="grid overflow-hidden rounded-2xl border border-line bg-sheet xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div className="flex flex-col bg-[#1c3557] p-6 text-white sm:p-8">
           <div className="flex items-center justify-between gap-4">
-            <p className="text-white/80">Créditos disponíveis</p>
-            <p className="rounded-full border border-white/35 px-3 py-1 text-[15px] font-medium">Plano {planOf(usage.plan).name}</p>
+            <p className="text-white/80">{usage.unlimited ? 'Imagens disponíveis' : 'Créditos disponíveis'}</p>
+            <p className="rounded-full border border-white/35 px-3 py-1 text-[15px] font-medium">Plano {usage.planName}</p>
           </div>
-          <p className="mt-2 text-7xl font-semibold tracking-tight tabular-nums">{balance ?? '–'}</p>
+          <p className={`mt-2 font-semibold tracking-tight tabular-nums ${usage.unlimited ? 'text-6xl' : 'text-7xl'}`}>{usage.unlimited ? 'Sem limite' : balance ?? '–'}</p>
           <div className="mt-6"><CreditBar onNavy /></div>
           <div className="mt-7"><Link to="/app/planos" className="btn bg-white !px-5 !py-3 text-[#1c3557] hover:bg-white/85">Ver planos</Link></div>
         </div>

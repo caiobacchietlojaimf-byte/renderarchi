@@ -35,6 +35,8 @@ export interface Staged { key: string; file: File; url: string; notes: string }
 interface Store {
   session: Session
   balance: number | null
+  /** Quantos renders cabem agora: o saldo, ou infinito no plano sem limite e enquanto o saldo não carregou. */
+  room: number
   usage: Usage
   renders: Render[]
   more: boolean
@@ -58,7 +60,9 @@ export const useStudio = () => useContext(Context)!
 
 export function StudioProvider({ session, children }: { session: Session; children: ReactNode }) {
   const [balance, setBalance] = useState<number | null>(null)
-  const [usage, setUsage] = useState<Usage>({ plan: 'gratis', admin: false, used: 0, month: 0, refunded: 0 })
+  const [usage, setUsage] = useState<Usage>({
+    plan: 'gratis', planName: 'Grátis', planUntil: null, unlimited: false, admin: false, used: 0, month: 0, refunded: 0,
+  })
   const [renders, setRenders] = useState<Render[]>([])
   const [more, setMore] = useState(false)
   const [projects, setProjects] = useState<Project[]>([])
@@ -115,6 +119,7 @@ export function StudioProvider({ session, children }: { session: Session; childr
   const patchJob = useCallback((key: string, change: Partial<Job>) =>
     setJobs((list) => list.map((job) => (job.key === key ? { ...job, ...change } : job))), [])
 
+  const { unlimited } = usage
   const launch = useCallback(async (job: Job) => {
     patchJob(job.key, { status: 'sending', error: undefined })
     try {
@@ -124,7 +129,7 @@ export function StudioProvider({ session, children }: { session: Session; childr
         light: job.light, notes: job.notes, extras: job.extras, name: job.name, projectId: job.projectId,
       })
       patchJob(job.key, { status: 'running', renderId: id, startedAt: Date.now() })
-      setBalance((value) => (value === null ? value : Math.max(0, value - 1)))
+      if (!unlimited) setBalance((value) => (value === null ? value : Math.max(0, value - 1)))
       setUsage((value) => ({ ...value, used: value.used + 1, month: value.month + 1 }))
     } catch (failure) {
       launched.current.delete(job.key)
@@ -142,7 +147,7 @@ export function StudioProvider({ session, children }: { session: Session; childr
           item.key === job.key || item.status === 'waiting' ? { ...item, status: 'failed', error: message } : item))
       } else patchJob(job.key, { status: 'failed', error: message })
     }
-  }, [patchJob])
+  }, [patchJob, unlimited])
 
   const running = useMemo(() => {
     const ids = new Set(jobs.flatMap((job) => (job.status === 'running' && job.renderId ? [job.renderId] : [])))
@@ -224,7 +229,7 @@ export function StudioProvider({ session, children }: { session: Session; childr
 
   return (
     <Context value={{
-      session, balance, usage, renders, more, projects, ready, error, jobs, staged, setStaged,
+      session, balance, usage, renders, room: unlimited || balance === null ? Infinity : balance, more, projects, ready, error, jobs, staged, setStaged,
       refresh, loadMore, refreshProjects, patchRenders, enqueue, retry, clearQueue,
     }}>
       {children}

@@ -1,8 +1,9 @@
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import FlowVideo from '../components/FlowVideo'
 import Logo from '../components/Logo'
-import Scene from '../components/Scene'
+import { usePlans } from '../lib/plans'
 import { keptPrint } from '../lib/print'
 import { supabase } from '../lib/supabase'
 import { useSession } from '../lib/useSession'
@@ -30,6 +31,8 @@ export default function Auth() {
   const [params, setParams] = useSearchParams()
   const param = params.get('modo') ?? ''
   const mode: Mode = param in COPY ? (param as Mode) : 'entrar'
+  const wanted = usePlans().find((plan) => plan.id === params.get('plano'))
+  const after = wanted ? `/app/planos?plano=${wanted.id}` : keptPrint() ? '/app/render' : '/app'
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -38,16 +41,16 @@ export default function Auth() {
   const go = (next: Mode) => {
     setError('')
     setNotice('')
-    setParams({ modo: next }, { replace: true })
+    setParams({ modo: next, ...(wanted && { plano: wanted.id }) }, { replace: true })
   }
 
-  if (session && mode !== 'nova-senha') return <Navigate to={keptPrint() ? '/app/render' : '/app'} replace />
+  if (session && mode !== 'nova-senha') return <Navigate to={after} replace />
 
   const run = async (email: string, password: string) => {
     if (mode === 'entrar') return (await supabase.auth.signInWithPassword({ email, password })).error
     if (mode === 'criar') {
       const { data, error } = await supabase.auth.signUp({
-        email, password, options: { emailRedirectTo: `${location.origin}/app` },
+        email, password, options: { emailRedirectTo: `${location.origin}${wanted ? after : '/app'}` },
       })
       if (!error && !data.session) setNotice(`Enviamos um link de confirmação para ${email}. Abra o e-mail para ativar a conta.`)
       return error
@@ -82,7 +85,11 @@ export default function Auth() {
         </div>
         <div className="m-auto w-full max-w-[400px] py-14">
           <h1 className="title text-5xl">{COPY[mode].title}</h1>
-          {mode === 'criar' && <p className="mt-4 text-lg text-soft">Você começa com 3 renders grátis. Não pedimos cartão.</p>}
+          {mode === 'criar' && (
+            <p className="mt-4 text-lg text-soft">
+              {wanted ? `Você começa com 3 renders grátis e confirma o plano ${wanted.name} na próxima tela.` : 'Você começa com 3 renders grátis. Não pedimos cartão.'}
+            </p>
+          )}
           <form onSubmit={submit} className="mt-9 grid gap-5">
             {mode !== 'nova-senha' && (
               <label className="grid gap-2 font-medium">E-mail
@@ -116,9 +123,7 @@ export default function Auth() {
           </p>
         </div>
       </main>
-      <div className="frame isolate hidden text-white lg:block">
-        <div className="absolute inset-0 -z-10"><Scene name="suite-dourada" alt="" sizes="60vw" /></div>
-      </div>
+      <FlowVideo />
     </div>
   )
 }

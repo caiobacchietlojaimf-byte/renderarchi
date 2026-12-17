@@ -2,7 +2,6 @@ import { ChevronUp, CreditCard, House, Images, Layers, LogOut, Menu, Monitor, Mo
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
-import { planOf } from '../lib/plans'
 import { keepPrint, keptPrint } from '../lib/print'
 import { supabase } from '../lib/supabase'
 import { setTheme, THEMES, useApplyTheme, useTheme } from '../lib/theme'
@@ -170,7 +169,7 @@ function AccountMenu({ onNavigate }: { onNavigate: () => void }) {
         <div id="menu-conta" className="absolute inset-x-0 bottom-full z-10 mb-2 rounded-2xl border border-line bg-lift p-2 shadow-[0_16px_48px_rgb(0_0_0/.2)]">
           <div className="px-3 pt-2 pb-3">
             {name !== email && <p className="mb-3 truncate text-[15px] text-soft">{email}</p>}
-            <p className="mb-3 flex items-baseline justify-between gap-3"><span className="text-soft">Créditos</span><span className="text-lg font-semibold text-navy tabular-nums">{balance ?? '–'}</span></p>
+            <p className="mb-3 flex items-baseline justify-between gap-3"><span className="text-soft">Créditos</span><span className="text-lg font-semibold text-navy tabular-nums">{usage.unlimited ? 'Sem limite' : balance ?? '–'}</span></p>
             <CreditBar />
           </div>
           <div className="grid gap-0.5 border-t border-line py-2">
@@ -193,7 +192,7 @@ function AccountMenu({ onNavigate }: { onNavigate: () => void }) {
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-navy text-lg font-semibold text-sheet uppercase" aria-hidden="true">{name.charAt(0)}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-semibold">{name}</span>
-          <span className="block truncate text-[15px] text-soft">Plano {planOf(usage.plan).name}</span>
+          <span className="block truncate text-[15px] text-soft">Plano {usage.planName}</span>
         </span>
         <ChevronUp className={`size-4 shrink-0 text-soft transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>

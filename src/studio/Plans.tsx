@@ -1,51 +1,100 @@
-import { Check } from 'lucide-react'
-import { PLANS, planOf } from '../lib/plans'
-import { CreditBar, credits, PageHead } from './parts'
+import { useCallback, useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import PlanCards from '../components/PlanCards'
+import { cancelOrder, createOrder, listOrders, type Order } from '../lib/api'
+import { money, monthly, usePlans } from '../lib/plans'
+import { Confirm, CreditBar, credits, Failure, longDate, PageHead } from './parts'
 import { useStudio } from './store'
+
+const STATUS = { pendente: 'Aguardando pagamento', pago: 'Pago', cancelado: 'Cancelado', reembolsado: 'Reembolsado' }
 
 export default function Plans() {
   const { balance, usage } = useStudio()
-  const current = planOf(usage.plan)
-  const others = PLANS.filter((plan) => plan.id !== current.id)
+  const plans = usePlans()
+  const [params, setParams] = useSearchParams()
+  const [orders, setOrders] = useState<Order[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [error, setError] = useState('')
+  const pending = orders.find((order) => order.status === 'pendente')
+  const wanted = plans.find((plan) => plan.id === params.get('plano'))
+
+  const load = useCallback(() => listOrders().then((list) => {
+    setOrders(list)
+    setLoaded(true)
+  }), [])
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const cancel = async (id: string) => {
+    setError('')
+    await cancelOrder(id).catch((failure: Error) => setError(failure.message))
+    await load()
+  }
 
   return (
     <>
       <PageHead title="Planos" />
-      <section className="grid gap-8 rounded-2xl border border-line bg-sheet p-6 sm:p-8 lg:grid-cols-2 lg:gap-14">
+      <div className="mb-5 empty:hidden"><Failure>{error}</Failure></div>
+
+      {pending && (
+        <section role="status" className="mb-5 flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-navy p-6">
+          <div className="max-w-[44rem]">
+            <h2 className="text-xl font-semibold">Pedido {pending.number}: plano {pending.plan_name}, {money(pending.price_cents)}</h2>
+            <p className="mt-1.5 leading-relaxed text-soft">Seu pedido está registrado. O pagamento online ainda não está disponível no site; o plano começa assim que o pagamento for confirmado.</p>
+          </div>
+          <button className="btn btn-line !px-5 !py-3" onClick={() => void cancel(pending.id)}>Cancelar pedido</button>
+        </section>
+      )}
+
+      <section aria-label="Seu plano" className="mb-10 grid items-center gap-x-14 gap-y-7 rounded-2xl border border-line bg-sheet p-6 sm:p-8 lg:grid-cols-2">
         <div>
           <p className="text-soft">Seu plano</p>
-          <h2 className="mt-1 text-4xl font-semibold">{current.name}</h2>
-          <ul className="mt-6 grid gap-3">
-            {current.includes.map((item) => (
-              <li key={item} className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-navy" /> {item}</li>
-            ))}
-          </ul>
+          <h2 className="mt-1 text-4xl font-semibold">{usage.planName}</h2>
+          <p className="mt-2 text-soft">{usage.planUntil ? `Vale até ${longDate(usage.planUntil)}` : 'Sem mensalidade'}</p>
         </div>
-        <div className="lg:border-l lg:border-line lg:pl-14">
+        <div>
           <p className="text-soft">Disponível agora</p>
-          <p className="mt-1 text-4xl font-semibold text-navy tabular-nums">{balance === null ? 'Indisponível' : credits(balance)}</p>
-          <div className="mt-7"><CreditBar /></div>
-          <p className="mt-6 leading-relaxed text-soft">Cada render, ajuste ou versão em outra luz usa 1 crédito. Se a geração falhar, ele volta sozinho.</p>
+          <p className="mt-1 mb-4 text-4xl font-semibold text-navy tabular-nums">{usage.unlimited ? 'Sem limite' : balance === null ? 'Indisponível' : credits(balance)}</p>
+          <CreditBar />
         </div>
       </section>
 
-      {others.length > 0 ? (
-        <ul className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {others.map((plan) => (
-            <li key={plan.id} className="flex flex-col rounded-2xl border border-line p-6">
-              <h2 className="text-2xl font-semibold">{plan.name}</h2>
-              <p className="mt-2 text-lg">{plan.price}</p>
-              <ul className="mt-5 mb-7 grid gap-3">
-                {plan.includes.map((item) => (
-                  <li key={item} className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-navy" /> {item}</li>
-                ))}
-              </ul>
-              {plan.checkout && <a href={plan.checkout} className="btn btn-ink mt-auto">Assinar</a>}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-8 text-soft">Os planos pagos ainda não estão à venda.</p>
+      <PlanCards plans={plans} current={usage.plan} action={(plan, className) => (
+        <button className={className} onClick={() => setParams({ plano: plan.id })} disabled={pending?.plan_name === plan.name}>
+          {pending?.plan_name === plan.name ? 'Pedido registrado' : plan.id === usage.plan ? 'Renovar por mais um mês' : `Assinar ${plan.name}`}
+        </button>
+      )} />
+      <p className="mt-7 max-w-[46rem] leading-relaxed text-soft">
+        Cada render, ajuste ou versão em outra luz usa 1 imagem. Se a geração falhar, ela volta sozinha. O que sobrar no fim do mês continua na sua conta.
+      </p>
+
+      {orders.length > 0 && (
+        <section className="mt-12">
+          <h2 className="mb-4 text-2xl font-semibold">Seus pedidos</h2>
+          <ul className="divide-y divide-line rounded-2xl border border-line">
+            {orders.map((order) => (
+              <li key={order.id} className="grid grid-cols-2 gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[1fr_1fr_1fr_auto]">
+                <span className="font-medium">Plano {order.plan_name}</span>
+                <span className="tabular-nums max-sm:text-right">{order.price_cents ? money(order.price_cents) : 'Cortesia'}</span>
+                <span className="text-soft">{longDate(order.created_at)}</span>
+                <span className="text-right">{STATUS[order.status]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {wanted && loaded && pending?.plan_name !== wanted.name && (
+        <Confirm
+          key={wanted.id} title={`Pedir o plano ${wanted.name}?`} action="Confirmar pedido" onClose={() => setParams({}, { replace: true })}
+          text={`${money(wanted.cents)} por mês, ${monthly(wanted.images).toLowerCase()}. ${pending ? `Ele substitui o pedido ${pending.number}, do plano ${pending.plan_name}. ` : ''}O pedido fica registrado e o plano começa quando o pagamento for confirmado. Nada é cobrado agora.`}
+          onConfirm={async () => {
+            await createOrder(wanted.id)
+            await load()
+            window.scrollTo(0, 0)
+          }}
+        />
       )}
     </>
   )

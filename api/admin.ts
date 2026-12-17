@@ -1,13 +1,19 @@
-import { HttpError, admin, handle, refusal, requireUser, videoApi, type Admin } from './_lib.js'
+import { HttpError, UUID, admin, handle, must, refusal, requireUser, text, videoApi, type Admin } from './_lib.js'
 
-const PAGE = 200
+const PAGE = 50
 const MAX_ADJUST = 10_000
 
 async function requireAdmin(request: Request, db: Admin) {
   const user = await requireUser(request, db)
-  const { data, error } = await db.from('credits').select('*').eq('user_id', user.id).maybeSingle()
+  const { data, error } = await db.from('credits').select('admin').eq('user_id', user.id).maybeSingle()
   if (error) throw error
   if (data?.admin !== true) throw new HttpError(403, 'Esta área é só para administradores.')
+  return user.id
+}
+
+async function log(db: Admin, type: string, actor: string, detail: string, user: string | null = null) {
+  const { error } = await db.from('logs').insert({ type, user_id: user, actor_id: actor, detail })
+  if (error) console.error('Log', error)
 }
 
 export const GET = (request: Request) =>
@@ -15,75 +21,102 @@ export const GET = (request: Request) =>
     const db = admin()
     await requireAdmin(request, db)
     const params = new URL(request.url, 'http://localhost').searchParams
-    if (params.has('gerador')) {
+    const area = params.get('area')
+    if (area === 'gerador') {
       // Sai do mesmo servidor que gera os renders, então mostra o que ele encontra.
       const response = await videoApi('/v1/key')
       const body = await response.json().catch(() => null)
       return { ok: response.ok, detail: response.ok ? String(body?.status ?? '') : refusal(response.status, body) }
     }
-    const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1)
-    const month = new Date()
-    month.setUTCDate(1)
-    month.setUTCHours(0, 0, 0, 0)
-    const count = () => db.from('renders').select('id', { count: 'exact', head: true })
-
-    const [users, done, recent, failed, running, failures] = await Promise.all([
-      db.auth.admin.listUsers({ page, perPage: PAGE }),
-      count().eq('status', 'done'),
-      count().eq('status', 'done').gte('created_at', month.toISOString()),
-      count().eq('status', 'failed'),
-      count().eq('status', 'processing'),
-      db.from('renders').select('id, error, created_at').eq('status', 'failed').order('created_at', { ascending: false }).limit(8),
-    ])
-    for (const { error } of [users, done, recent, failed, running, failures]) if (error) throw error
-
-    const list = users.data.users
-    const credits = list.length
-      ? await db.from('credits').select('*').in('user_id', list.map((user) => user.id))
-      : { data: [], error: null }
-    if (credits.error) throw credits.error
-    const byUser = new Map(credits.data.map((row) => [row.user_id, row]))
-
-    return {
-      totals: {
-        users: Math.max('total' in users.data ? users.data.total : 0, list.length),
-        done: done.count ?? 0,
-        month: recent.count ?? 0,
-        failed: failed.count ?? 0,
-        running: running.count ?? 0,
-      },
-      failures: (failures.data ?? []).map((row) => ({ id: row.id, error: row.error ?? '', createdAt: row.created_at })),
-      more: list.length === PAGE,
-      users: list.map((user) => {
-        const row = byUser.get(user.id)
-        return {
-          id: user.id,
-          email: user.email ?? '',
-          name: String(user.user_metadata?.name ?? ''),
-          confirmed: !!user.email_confirmed_at,
-          createdAt: user.created_at,
-          lastSeen: user.last_sign_in_at ?? null,
-          balance: row?.balance ?? 0,
-          used: row?.used ?? 0,
-          plan: row?.plan ?? 'gratis',
-          admin: row?.admin === true,
-        }
-      }),
+    if (area === 'dashboard') {
+      const days = Number(params.get('dias'))
+      return must(await db.rpc('admin_dashboard', { p_days: [7, 30, 90].includes(days) ? days : 30 }))
     }
+    if (area === 'planos') return { items: must(await db.rpc('admin_plans')) }
+
+    const page = Math.max(1, Math.trunc(Number(params.get('pagina'))) || 1)
+    const filter = text(params.get('filtro'), 20)
+    // Pede um a mais para saber se existe outra página.
+    const range = { p_search: text(params.get('busca'), 100), p_offset: (page - 1) * PAGE, p_limit: PAGE + 1 }
+    const result = area === 'pedidos' ? await db.rpc('admin_orders', { p_status: filter, ...range })
+      : area === 'usuarios' ? await db.rpc('admin_users', { p_filter: filter, ...range })
+        : area === 'log' ? await db.rpc('admin_logs', { p_type: filter, ...range })
+          : null
+    if (!result) throw new HttpError(404, 'Área não encontrada.')
+    const items = must(result) as unknown[]
+    return { items: items.slice(0, PAGE), more: items.length > PAGE }
   })
+
+async function savePlan(db: Admin, actor: string, plan: Record<string, unknown> | undefined) {
+  const id = text(plan?.id, 40)
+  const name = text(plan?.name, 40)
+  const { cents, images } = plan ?? {}
+  const active = plan?.active === true
+  const highlight = plan?.highlight === true
+  if (!name) throw new HttpError(400, 'Dê um nome ao plano.')
+  if (typeof cents !== 'number' || !Number.isInteger(cents) || cents < 100 || cents > 10_000_000) {
+    throw new HttpError(400, 'Informe um preço a partir de R$ 1,00.')
+  }
+  if (images !== null && (typeof images !== 'number' || !Number.isInteger(images) || images < 1 || images > 100_000)) {
+    throw new HttpError(400, 'Informe quantas imagens o plano libera por mês.')
+  }
+  const row = { name, price_cents: cents, images, active, highlight }
+  let key = id
+  if (id) {
+    const saved = must(await db.from('plans').update(row).eq('id', id).select('id'))
+    if (!saved.length) throw new HttpError(404, 'Plano não encontrado.')
+  } else {
+    const all = must(await db.from('plans').select('id, sort'))
+    const base = name.normalize('NFD').replace(/[^\w\s-]/g, '').trim().toLowerCase().replace(/[\s_]+/g, '-').slice(0, 30) || 'plano'
+    key = base
+    for (let n = 2; key === 'gratis' || all.some((item) => item.id === key); n++) key = `${base}-${n}`
+    must(await db.from('plans').insert({ id: key, ...row, sort: Math.max(0, ...all.map((item) => item.sort)) + 1 }).select('id'))
+  }
+  // Só um plano fica em destaque.
+  if (highlight) must(await db.from('plans').update({ highlight: false }).neq('id', key).select('id'))
+  const price = (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  await log(db, 'plano', actor, `${id ? 'Alterou' : 'Criou'} ${name}: ${price}, ${images === null ? 'sem limite' : `${images} imagens`}${active ? '' : ', fora da venda'}`)
+  return { id: key }
+}
 
 export const POST = (request: Request) =>
   handle(async () => {
     const db = admin()
-    await requireAdmin(request, db)
+    const actor = await requireAdmin(request, db)
     const body = await request.json().catch(() => null)
-    const { userId, amount } = body ?? {}
-    if (typeof userId !== 'string' || !/^[0-9a-f-]{36}$/i.test(userId)) throw new HttpError(400, 'Escolha uma conta.')
-    if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > MAX_ADJUST) {
-      throw new HttpError(400, 'Informe um número inteiro de créditos, até 10.000.')
+    if (body?.action === 'plano') return savePlan(db, actor, body.plan)
+
+    const id = body?.id
+    if (typeof id !== 'string' || !UUID.test(id)) throw new HttpError(400, 'Escolha um item da lista.')
+
+    if (body.action === 'pedido') {
+      if (!['pago', 'cancelado', 'reembolsado'].includes(body.status)) throw new HttpError(400, 'Situação inválida.')
+      const done = must(await db.rpc('settle_order', { p_order: id, p_status: body.status, p_actor: actor }))
+      if (!done) throw new HttpError(409, 'Este pedido já mudou de situação. Atualize a lista.')
+      return { done }
     }
-    const { data, error } = await db.rpc('adjust_credits', { p_user: userId, p_amount: amount })
-    if (error) throw error
-    if (data === null) throw new HttpError(404, 'Conta não encontrada.')
-    return { balance: data }
+    if (body.action === 'cortesia') {
+      const done = must(await db.rpc('gift_plan', { p_user: id, p_plan: text(body.plan, 40), p_actor: actor }))
+      if (!done) throw new HttpError(404, 'Conta ou plano não encontrado.')
+      return { done }
+    }
+    if (body.action === 'bloqueio') {
+      if (id === actor) throw new HttpError(400, 'Você não pode bloquear a própria conta.')
+      const blocked = body.blocked === true
+      const saved = must(await db.from('credits').update({ blocked }).eq('user_id', id).select('user_id'))
+      if (!saved.length) throw new HttpError(404, 'Conta não encontrada.')
+      await log(db, 'bloqueio', actor, blocked ? 'Conta bloqueada' : 'Conta desbloqueada', id)
+      return { done: true }
+    }
+    if (body.action === 'creditos') {
+      const { amount } = body
+      if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > MAX_ADJUST) {
+        throw new HttpError(400, 'Informe um número inteiro de créditos, até 10.000.')
+      }
+      const balance = must(await db.rpc('adjust_credits', { p_user: id, p_amount: amount }))
+      if (balance === null) throw new HttpError(404, 'Conta não encontrada.')
+      await log(db, 'credito', actor, `${amount > 0 ? '+' : ''}${amount} créditos, saldo ${balance}`, id)
+      return { balance }
+    }
+    throw new HttpError(400, 'Ação inválida.')
   })

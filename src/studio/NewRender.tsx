@@ -14,7 +14,7 @@ const STATUS = { waiting: 'na fila', sending: 'enviando', running: 'gerando', do
 
 export default function NewRender() {
   const navigate = useNavigate()
-  const { session, balance, jobs, enqueue, retry } = useStudio()
+  const { session, room, usage, jobs, enqueue, retry } = useStudio()
   const [prefs] = useState(() => readPrefs(session))
   const [print, setPrint] = useState<Print | null>(keptPrint)
   const [lights, setLights] = useState<LightId[]>([prefs.light])
@@ -32,7 +32,7 @@ export default function NewRender() {
   const ready = mine.flatMap((job) => (job.status === 'done' && job.renderId ? [job.renderId] : []))
   const finished = mine.length > 0 && !pending && ready.length > 0
   const readyKey = ready.join()
-  const short = balance !== null && lights.length > balance
+  const short = lights.length > room
 
   // Pronto: o resultado abre em destaque na biblioteca.
   useEffect(() => {
@@ -131,8 +131,8 @@ export default function NewRender() {
           </button>
           <p className="mt-3 text-center text-[15px] text-soft">
             {short
-              ? `Você tem ${credits(balance)} e esta cena usa ${lights.length}.`
-              : !print ? 'Envie um print para começar.' : `Usa ${credits(lights.length)}. Se falhar, ${lights.length > 1 ? 'eles voltam' : 'ele volta'}.`}
+              ? `Você tem ${credits(room)} e esta cena usa ${lights.length}.`
+              : !print ? 'Envie um print para começar.' : usage.unlimited ? 'Seu plano não tem limite de imagens.' : `Usa ${credits(lights.length)}. Se falhar, ${lights.length > 1 ? 'eles voltam' : 'ele volta'}.`}
           </p>
         </div>
       </div>

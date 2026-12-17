@@ -111,6 +111,19 @@ export const videoApi = (path: string, init: RequestInit = {}) =>
 export const refusal = (status: number, body: { code?: unknown; error?: unknown } | null) =>
   `${status} ${String(body?.code ?? body?.error ?? 'sem detalhe').slice(0, 160)}`
 
+export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
+export const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
+
+/** Resultado de uma consulta ou erro. Sem a última migração, o aviso diz o que falta. */
+export function must<T>({ data, error }: { data: T | null; error: { code?: string } | null }): T {
+  if (error?.code === 'PGRST202' || error?.code === 'PGRST205' || error?.code === '42703' || error?.code === 'PGRST204') {
+    console.error(error)
+    throw new HttpError(503, 'Esta área ainda está sendo preparada. Falta atualizar o banco de dados.')
+  }
+  if (error) throw error
+  return data as T
+}
+
 export const printPath = (userId: string, id: string) => `${userId}/${id}-print.jpg`
 export const resultPath = (userId: string, id: string) => `${userId}/${id}-render`
 export const thumbPath = (userId: string, id: string) => `${userId}/${id}-thumb.webp`

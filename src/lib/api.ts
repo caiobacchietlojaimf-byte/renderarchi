@@ -18,7 +18,17 @@ export interface Render {
   thumb: string | null
 }
 
-export interface Usage { plan: string; admin: boolean; used: number; month: number; refunded: number }
+export interface Usage {
+  /** 'gratis' ou o id do plano pago que vale hoje. */
+  plan: string
+  planName: string
+  planUntil: string | null
+  unlimited: boolean
+  admin: boolean
+  used: number
+  month: number
+  refunded: number
+}
 
 export interface Project {
   id: string
@@ -35,7 +45,7 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, method = 'GET', payload?: object): Promise<T> {
+export async function call<T>(path: string, method = 'GET', payload?: object): Promise<T> {
   const { data } = await supabase.auth.getSession()
   const response = await fetch(path, {
     method,
@@ -70,24 +80,23 @@ export const listRenders = (before?: string) =>
 export const deleteRenders = (ids: string[]) => call<{ deleted: string[] }>('/api/renders', 'DELETE', { ids })
 export const deleteAccount = () => call<{ deleted: boolean }>('/api/account', 'DELETE')
 
-export interface AdminTotals { users: number; done: number; month: number; failed: number; running: number }
-export interface AdminUser {
+export interface Order {
   id: string
-  email: string
-  name: string
-  confirmed: boolean
-  createdAt: string
-  lastSeen: string | null
-  balance: number
-  used: number
-  plan: string
-  admin: boolean
+  number: number
+  plan_name: string
+  images: number | null
+  price_cents: number
+  status: 'pendente' | 'pago' | 'cancelado' | 'reembolsado'
+  created_at: string
 }
-export const listUsers = (page: number) =>
-  call<{ totals: AdminTotals; failures: { id: string; error: string; createdAt: string }[]; more: boolean; users: AdminUser[] }>(`/api/admin?page=${page}`)
-export const testGenerator = () => call<{ ok: boolean; detail: string }>('/api/admin?gerador')
-export const adjustCredits = (userId: string, amount: number) =>
-  call<{ balance: number }>('/api/admin', 'POST', { userId, amount })
+export const createOrder = (plan: string) => call<{ id: string }>('/api/orders', 'POST', { plan })
+export const cancelOrder = (id: string) => call<{ done: boolean }>('/api/orders', 'DELETE', { id })
+/** Pedidos da própria conta. Vazio também quando o banco ainda não tem a tabela. */
+export async function listOrders(): Promise<Order[]> {
+  const { data } = await supabase.from('orders').select('id, number, plan_name, images, price_cents, status, created_at')
+    .order('created_at', { ascending: false }).limit(24)
+  return data ?? []
+}
 
 // Organização: o navegador fala direto com o banco, protegido pela RLS.
 const check = ({ error }: { error: { message: string } | null }) => {

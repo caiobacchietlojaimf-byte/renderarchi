@@ -27,6 +27,11 @@ export const GET = (request: Request) =>
       count().eq('status', 'failed'),
     ])
     if (credits.error) throw credits.error
+    // Plano vencido volta a ser o Grátis; os créditos que sobraram continuam na conta.
+    const account = credits.data
+    const until: string | null = account?.plan_until ?? null
+    const paid = !!until && Date.parse(until) > Date.now()
+    const plan = paid ? await db.from('plans').select('name').eq('id', account.plan).maybeSingle() : null
     if (renders.error) throw renders.error
     for (const { error } of [kept, recent, refunded]) if (error) throw error
 
@@ -43,11 +48,14 @@ export const GET = (request: Request) =>
     }
 
     return {
-      balance: credits.data?.balance ?? 0,
+      balance: account?.balance ?? 0,
       usage: {
-        plan: credits.data?.plan ?? 'gratis',
-        admin: credits.data?.admin === true,
-        used: credits.data?.used ?? kept.count ?? 0,
+        plan: paid ? account.plan : 'gratis',
+        planName: plan?.data?.name ?? 'Grátis',
+        planUntil: paid ? until : null,
+        unlimited: paid && account.unlimited === true,
+        admin: account?.admin === true,
+        used: account?.used ?? kept.count ?? 0,
         month: recent.count ?? 0,
         refunded: refunded.count ?? 0,
       },

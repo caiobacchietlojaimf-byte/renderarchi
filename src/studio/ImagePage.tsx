@@ -28,7 +28,7 @@ const TABS = [['ajustar', 'Ajustar'], ['luz', 'Outra luz'], ['dados', 'Detalhes'
 
 function Detail({ render }: { render: Render }) {
   const navigate = useNavigate()
-  const { balance, projects, jobs, enqueue, patchRenders } = useStudio()
+  const { room, usage, projects, jobs, enqueue, patchRenders } = useStudio()
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('ajustar')
   const [request, setRequest] = useState('')
   const [lights, setLights] = useState<LightId[]>([render.light === 'dourada' ? 'noite' : 'dourada'])
@@ -56,7 +56,7 @@ function Detail({ render }: { render: Render }) {
   }
   const relight = () => enqueue(lights.map((light) => ({ ...base, light, notes, extras })))
   const cost = tab === 'luz' ? lights.length : 1
-  const short = balance !== null && balance < cost
+  const short = room < cost
 
   return (
     <>
@@ -117,7 +117,7 @@ function Detail({ render }: { render: Render }) {
               </div>
             )}
             {tab !== 'dados' && (
-              <p className="mt-3 text-center text-[15px] text-soft">{short ? `Precisa de ${credits(cost)} e você tem ${credits(balance)}.` : `Usa ${credits(cost)}.`}</p>
+              <p className="mt-3 text-center text-[15px] text-soft">{short ? `Precisa de ${credits(cost)} e você tem ${credits(room)}.` : usage.unlimited ? 'Seu plano não tem limite de imagens.' : `Usa ${credits(cost)}.`}</p>
             )}
 
             {tab === 'dados' && (
