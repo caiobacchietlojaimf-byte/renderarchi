@@ -15,12 +15,20 @@ export const GET = (request: Request) =>
       if (Number.isNaN(Date.parse(before))) throw new HttpError(400, 'Página inválida.')
       query = query.lt('created_at', before)
     }
-    const [credits, renders] = await Promise.all([
-      db.from('credits').select('balance').eq('user_id', user.id).maybeSingle(),
+    const month = new Date()
+    month.setUTCDate(1)
+    month.setUTCHours(0, 0, 0, 0)
+    const count = () => db.from('renders').select('id', { count: 'exact', head: true }).eq('user_id', user.id)
+    const [credits, renders, kept, recent, refunded] = await Promise.all([
+      db.from('credits').select('*').eq('user_id', user.id).maybeSingle(),
       query.order('created_at', { ascending: false }).limit(PAGE),
+      count().neq('status', 'failed'),
+      count().neq('status', 'failed').gte('created_at', month.toISOString()),
+      count().eq('status', 'failed'),
     ])
     if (credits.error) throw credits.error
     if (renders.error) throw renders.error
+    for (const { error } of [kept, recent, refunded]) if (error) throw error
 
     const urls = new Map<string, string>()
     const paths = renders.data.flatMap((r) => [
@@ -36,6 +44,12 @@ export const GET = (request: Request) =>
 
     return {
       balance: credits.data?.balance ?? 0,
+      usage: {
+        plan: credits.data?.plan ?? 'gratis',
+        used: credits.data?.used ?? kept.count ?? 0,
+        month: recent.count ?? 0,
+        refunded: refunded.count ?? 0,
+      },
       more: renders.data.length === PAGE,
       renders: renders.data.map((r) => ({
         id: r.id,

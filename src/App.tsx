@@ -12,6 +12,7 @@ const Library = lazy(() => import('./studio/Library'))
 const ImagePage = lazy(() => import('./studio/ImagePage'))
 const Projects = lazy(() => import('./studio/Projects'))
 const ProjectPage = lazy(() => import('./studio/Projects').then((module) => ({ default: module.ProjectPage })))
+const Plans = lazy(() => import('./studio/Plans'))
 const Account = lazy(() => import('./studio/Account'))
 const Preferences = lazy(() => import('./studio/Preferences'))
 
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="imagem/:id" element={<ImagePage />} />
           <Route path="projetos" element={<Projects />} />
           <Route path="projetos/:id" element={<ProjectPage />} />
+          <Route path="planos" element={<Plans />} />
           <Route path="conta" element={<Account />} />
           <Route path="configuracoes" element={<Preferences />} />
           <Route path="*" element={<Navigate to="/app" replace />} />

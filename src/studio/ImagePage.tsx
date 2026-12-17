@@ -109,7 +109,7 @@ function Detail({ render }: { render: Render }) {
             )}
             {tab === 'luz' && (
               <div className="grid gap-7">
-                <LightPicker value={lights} onChange={setLights} />
+                <LightPicker multiple value={lights} onChange={setLights} />
                 <ExtrasPicker value={extras} onChange={setExtras} />
                 <Notes value={notes} onChange={setNotes} />
                 <button onClick={relight} disabled={short} className="btn btn-ink !py-4">{lights.length > 1 ? `Gerar ${lights.length} versões` : 'Gerar nova versão'}</button>

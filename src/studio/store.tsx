@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ApiError, checkRender, listProjects, listRenders, startRender, type Project, type Render,
+  ApiError, checkRender, listProjects, listRenders, startRender, type Project, type Render, type Usage,
 } from '../lib/api'
 import { readPrint, type Print } from '../lib/print'
 
@@ -35,6 +35,7 @@ export interface Staged { key: string; file: File; url: string; notes: string }
 interface Store {
   session: Session
   balance: number | null
+  usage: Usage
   renders: Render[]
   more: boolean
   projects: Project[]
@@ -57,6 +58,7 @@ export const useStudio = () => useContext(Context)!
 
 export function StudioProvider({ session, children }: { session: Session; children: ReactNode }) {
   const [balance, setBalance] = useState<number | null>(null)
+  const [usage, setUsage] = useState<Usage>({ plan: 'gratis', used: 0, month: 0, refunded: 0 })
   const [renders, setRenders] = useState<Render[]>([])
   const [more, setMore] = useState(false)
   const [projects, setProjects] = useState<Project[]>([])
@@ -71,6 +73,7 @@ export function StudioProvider({ session, children }: { session: Session; childr
   const refresh = useCallback(async () => {
     const data = await listRenders()
     setBalance(data.balance)
+    setUsage(data.usage)
     setRenders((old) => {
       // Mantém as páginas mais antigas que já foram carregadas.
       const last = data.renders.at(-1)
@@ -122,6 +125,7 @@ export function StudioProvider({ session, children }: { session: Session; childr
       })
       patchJob(job.key, { status: 'running', renderId: id, startedAt: Date.now() })
       setBalance((value) => (value === null ? value : Math.max(0, value - 1)))
+      setUsage((value) => ({ ...value, used: value.used + 1, month: value.month + 1 }))
     } catch (failure) {
       launched.current.delete(job.key)
       const status = failure instanceof ApiError ? failure.status : 0
@@ -220,7 +224,7 @@ export function StudioProvider({ session, children }: { session: Session; childr
 
   return (
     <Context value={{
-      session, balance, renders, more, projects, ready, error, jobs, staged, setStaged,
+      session, balance, usage, renders, more, projects, ready, error, jobs, staged, setStaged,
       refresh, loadMore, refreshProjects, patchRenders, enqueue, retry, clearQueue,
     }}>
       {children}

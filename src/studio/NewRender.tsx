@@ -6,7 +6,7 @@ import { download } from '../lib/files'
 import { lightLabel, type LightId } from '../lib/lights'
 import { readPrefs } from '../lib/prefs'
 import { keepPrint, keptPrint, type Print } from '../lib/print'
-import { credits, ExtrasPicker, Failure, LightPicker, Notes, PageHead, ProjectField, useProjectChoice } from './parts'
+import { credits, ExtrasPicker, Failure, LightPicker, MoreDetails, Notes, PageHead, ProjectField, useProjectChoice } from './parts'
 import { RenderStage, WaitingStage } from './Stage'
 import { useStudio } from './store'
 
@@ -15,6 +15,7 @@ export default function NewRender() {
   const [prefs] = useState(() => readPrefs(session))
   const [print, setPrint] = useState<Print | null>(keptPrint)
   const [lights, setLights] = useState<LightId[]>([prefs.light])
+  const [several, setSeveral] = useState(false)
   const [extras, setExtras] = useState<string[]>([])
   const [notes, setNotes] = useState(prefs.notes)
   const [name, setName] = useState('')
@@ -53,14 +54,14 @@ export default function NewRender() {
   }
 
   return (
-    <>
+    <div className="mx-auto max-w-[960px]">
       <PageHead title="Novo render">
         {print && !busy && <button onClick={() => choose(null)} className="btn btn-line !px-5 !py-3"><RefreshCw className="size-4" /> Enviar outro print</button>}
       </PageHead>
-      <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="min-w-0 xl:sticky xl:top-10 xl:self-start">
-          {!print && <Dropzone onPrint={choose} className="min-h-[min(60svh,560px)]" />}
-          {print && !shown && <img src={print.url} alt="Print enviado" className="mx-auto max-h-[74svh] w-full rounded-2xl bg-black object-contain" />}
+      <div className="grid gap-7">
+        <div className="min-w-0">
+          {!print && <Dropzone onPrint={choose} className="min-h-[min(42svh,420px)]" />}
+          {print && !shown && <img src={print.url} alt="Print enviado" className="mx-auto max-h-[52svh] w-full rounded-2xl bg-black object-contain" />}
           {shown && result && <RenderStage render={result} />}
           {shown && !result && shown.status !== 'failed' && (
             <WaitingStage key={shown.key} image={print?.url} since={shown.startedAt} queued={shown.status === 'waiting'} />
@@ -92,27 +93,36 @@ export default function NewRender() {
           )}
         </div>
 
-        <div className="grid content-start gap-7">
-          <LightPicker value={lights} onChange={setLights} />
-          <ExtrasPicker value={extras} onChange={setExtras} />
+        <LightPicker row multiple={several} value={lights} onChange={setLights} />
+        <MoreDetails filled={[notes.trim(), extras.length, name.trim(), project.value, several].filter(Boolean).length}>
           <Notes value={notes} onChange={setNotes} />
-          <label className="grid gap-2 font-medium">Nome do ambiente (opcional)
-            <input className="field font-normal" maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Sala de jantar" />
+          <ExtrasPicker value={extras} onChange={setExtras} />
+          <label className="flex items-center gap-3 font-medium">
+            <input
+              type="checkbox" className="size-5 accent-clay" checked={several}
+              onChange={() => { setSeveral(!several); if (several) setLights(lights.slice(0, 1)) }}
+            />
+            Gerar em várias luzes de uma vez
           </label>
-          <ProjectField choice={project} />
-          <div className="sticky bottom-0 -mx-1 bg-paper px-1 pt-3 pb-5">
-            <Failure>{error}</Failure>
-            <button onClick={() => void generate()} disabled={!print || busy || short} className="btn btn-ink mt-2 w-full !py-4">
-              <Sparkles className="size-5" /> {busy ? 'Gerando…' : lights.length > 1 ? `Gerar ${lights.length} renders` : 'Gerar render'}
-            </button>
-            <p className="mt-3 text-center text-[15px] text-soft">
-              {short && !busy
-                ? `Você tem ${credits(balance)} e esta cena usa ${lights.length}.`
-                : !print ? 'Envie um print para começar.' : `Usa ${credits(lights.length)}. Se falhar, ${lights.length > 1 ? 'eles voltam' : 'ele volta'}.`}
-            </p>
+          <div className="grid items-start gap-5 sm:grid-cols-2">
+            <label className="grid gap-2 font-medium">Nome do ambiente
+              <input className="field font-normal" maxLength={120} value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Sala de jantar" />
+            </label>
+            <ProjectField choice={project} />
           </div>
+        </MoreDetails>
+        <div>
+          <Failure>{error}</Failure>
+          <button onClick={() => void generate()} disabled={!print || busy || short} className="btn btn-ink w-full !py-4">
+            <Sparkles className="size-5" /> {busy ? 'Gerando…' : lights.length > 1 ? `Gerar ${lights.length} renders` : 'Gerar render'}
+          </button>
+          <p className="mt-3 text-center text-[15px] text-soft">
+            {short && !busy
+              ? `Você tem ${credits(balance)} e esta cena usa ${lights.length}.`
+              : !print ? 'Envie um print para começar.' : `Usa ${credits(lights.length)}. Se falhar, ${lights.length > 1 ? 'eles voltam' : 'ele volta'}.`}
+          </p>
         </div>
       </div>
-    </>
+    </div>
   )
 }

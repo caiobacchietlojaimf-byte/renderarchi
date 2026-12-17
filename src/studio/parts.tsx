@@ -1,4 +1,4 @@
-import { Check, Star } from 'lucide-react'
+import { Check, ChevronDown, Star } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { createProject, type Render } from '../lib/api'
@@ -22,30 +22,63 @@ export function Failure({ children }: { children: ReactNode }) {
 
 export const credits = (amount: number) => `${amount} ${amount === 1 ? 'crédito' : 'créditos'}`
 
-/** Uma ou mais luzes: cada luz marcada gera um render por print. */
-export function LightPicker({ value, onChange }: { value: LightId[]; onChange: (value: LightId[]) => void }) {
-  const toggle = (id: LightId) => {
+/** Quanto do total recebido ainda está disponível. */
+export function CreditBar() {
+  const { balance, usage } = useStudio()
+  const total = (balance ?? 0) + usage.used
+  return (
+    <div>
+      <div className="h-2 overflow-hidden rounded-full bg-line">
+        <div className="h-full rounded-full bg-clay transition-[width] duration-500" style={{ width: `${total ? ((balance ?? 0) / total) * 100 : 0}%` }} />
+      </div>
+      <p className="mt-2 text-[15px] text-soft tabular-nums">{usage.used} {usage.used === 1 ? 'usado' : 'usados'} de {total}</p>
+    </div>
+  )
+}
+
+/** Uma luz por vez ou, com `multiple`, uma versão para cada luz marcada. */
+export function LightPicker({ value, onChange, multiple, row }: {
+  value: LightId[]
+  onChange: (value: LightId[]) => void
+  multiple?: boolean
+  row?: boolean
+}) {
+  const choose = (id: LightId) => {
+    if (!multiple) return onChange([id])
     const next = value.includes(id) ? value.filter((other) => other !== id) : [...value, id]
     if (next.length) onChange(next)
   }
   return (
     <fieldset>
-      <legend className="font-medium">Luz</legend>
-      <p className="mt-1 mb-3 text-[15px] text-soft">Marque mais de uma para comparar.</p>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2.5">
+      <legend className="mb-3 font-medium">Luz{multiple && <span className="font-normal text-soft">, marque uma ou mais</span>}</legend>
+      <div className={row ? 'grid grid-cols-3 gap-2.5 sm:grid-cols-5' : 'grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-2.5'}>
         {LIGHTS.map(({ id, label }) => (
           <label key={id} className="relative cursor-pointer">
-            <input type="checkbox" className="peer sr-only" checked={value.includes(id)} onChange={() => toggle(id)} />
+            <input type={multiple ? 'checkbox' : 'radio'} name="light" className="peer sr-only" checked={value.includes(id)} onChange={() => choose(id)} />
             <span className="block overflow-hidden rounded-xl border-2 border-transparent bg-sheet peer-checked:border-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-clay">
               <img src={`/cenas/casa-${id}-960.webp`} alt="" loading="lazy" className="aspect-[2/1] w-full object-cover" />
-              <span className="flex items-center justify-between px-3 py-2 text-[15px] font-medium">
-                {label} {value.includes(id) && <Check className="size-4" aria-hidden="true" />}
-              </span>
+              {value.includes(id) && (
+                <span className="absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-full bg-ink text-sheet" aria-hidden="true"><Check className="size-3.5" strokeWidth={2.6} /></span>
+              )}
+              <span className={`block truncate px-2.5 py-2 font-medium sm:px-3 sm:text-[15px] ${row ? 'text-[13px]' : 'text-[15px]'}`}>{label}</span>
             </span>
           </label>
         ))}
       </div>
     </fieldset>
+  )
+}
+
+/** Opções que a maioria não precisa ver. `filled` avisa que há algo preenchido ali dentro. */
+export function MoreDetails({ filled, children }: { filled: number; children: ReactNode }) {
+  return (
+    <details className="group rounded-2xl border border-line">
+      <summary className="flex list-none items-center justify-between gap-4 px-5 py-4 font-medium [&::-webkit-details-marker]:hidden">
+        <span>Mais detalhes {filled > 0 && <span className="font-normal text-soft">({filled} {filled === 1 ? 'preenchido' : 'preenchidos'})</span>}</span>
+        <ChevronDown className="size-5 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="grid gap-7 border-t border-line p-5">{children}</div>
+    </details>
   )
 }
 

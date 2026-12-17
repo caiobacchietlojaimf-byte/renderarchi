@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { baseName, downloadZip, folderName, MAX_BATCH, pickImages } from '../lib/files'
 import { lightLabel, type LightId } from '../lib/lights'
 import { readPrefs } from '../lib/prefs'
-import { credits, ExtrasPicker, Failure, LightPicker, Notes, PageHead, ProjectField, useProjectChoice } from './parts'
+import { credits, ExtrasPicker, Failure, LightPicker, MoreDetails, Notes, PageHead, ProjectField, useProjectChoice } from './parts'
 import { useStudio, type Job } from './store'
 
 export default function Batch() {
@@ -116,10 +116,12 @@ export default function Batch() {
           </section>
 
           <div className="grid content-start gap-7">
-            <LightPicker value={lights} onChange={setLights} />
-            <ExtrasPicker value={extras} onChange={setExtras} />
-            <Notes value={notes} onChange={setNotes} />
+            <LightPicker multiple value={lights} onChange={setLights} />
             <ProjectField choice={project} />
+            <MoreDetails filled={Number(extras.length > 0) + Number(!!notes.trim())}>
+              <Notes value={notes} onChange={setNotes} />
+              <ExtrasPicker value={extras} onChange={setExtras} />
+            </MoreDetails>
             <div className="sticky bottom-0 -mx-1 bg-paper px-1 pt-3 pb-5">
               <Failure>{error}</Failure>
               <button onClick={() => void start()} disabled={starting || allowed === 0} className="btn btn-ink mt-2 w-full !py-4">

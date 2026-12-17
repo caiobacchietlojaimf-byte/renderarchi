@@ -18,6 +18,8 @@ export interface Render {
   thumb: string | null
 }
 
+export interface Usage { plan: string; used: number; month: number; refunded: number }
+
 export interface Project {
   id: string
   name: string
@@ -64,7 +66,7 @@ export const startRender = (request: RenderRequest) => call<{ id: string }>('/ap
 export const checkRender = (id: string) =>
   call<{ status: 'processing' | 'done' | 'failed'; error?: string }>(`/api/render?id=${id}`)
 export const listRenders = (before?: string) =>
-  call<{ balance: number; more: boolean; renders: Render[] }>(`/api/renders${before ? `?before=${encodeURIComponent(before)}` : ''}`)
+  call<{ balance: number; usage: Usage; more: boolean; renders: Render[] }>(`/api/renders${before ? `?before=${encodeURIComponent(before)}` : ''}`)
 export const deleteRenders = (ids: string[]) => call<{ deleted: string[] }>('/api/renders', 'DELETE', { ids })
 export const deleteAccount = () => call<{ deleted: boolean }>('/api/account', 'DELETE')
 
