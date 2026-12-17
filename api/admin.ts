@@ -1,5 +1,5 @@
 import { HttpError, UUID, admin, handle, must, refusal, requireUser, text, videoApi, type Admin } from './_lib.js'
-import { Refused, connectWebhook, syncPay } from './_syncpay.js'
+import { Refused, connectWebhook, syncPay, webhookUrl } from './_syncpay.js'
 
 const PAGE = 50
 const MAX_ADJUST = 10_000
@@ -33,7 +33,7 @@ export const GET = (request: Request) =>
       try {
         const [hook] = must(await db.from('payment_webhook').select('webhook_id'))
         const list = await syncPay('/v1/webhooks?per_page=100')
-        return { ok: true, detail: '', webhook: !!hook && list.data.some((item: { id: number }) => item.id === hook.webhook_id) }
+        return { ok: true, detail: '', webhook: !!hook && list.data.some((item: { id: number; url: string }) => item.id === hook.webhook_id && item.url === webhookUrl()) }
       } catch (error) {
         if (error instanceof Refused) return { ok: false, detail: error.message }
         throw error

@@ -114,13 +114,19 @@ export function signed(raw: string, header: string, secret: string) {
   return received.length === expected.length && timingSafeEqual(received, expected)
 }
 
+/** Endereço público que recebe os avisos. Muda junto com o domínio do site. */
+export const webhookUrl = () => {
+  const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  return domain ? `https://${domain}/api/syncpay` : null
+}
+
 /** Cadastra na Sync Pay o endereço que recebe os avisos e troca o segredo guardado. */
 export async function connectWebhook(db: Admin) {
-  const domain = process.env.VERCEL_PROJECT_PRODUCTION_URL
-  if (!domain) throw new HttpError(400, 'Os avisos só podem ser ligados no site publicado.')
+  const url = webhookUrl()
+  if (!url) throw new HttpError(400, 'Os avisos só podem ser ligados no site publicado.')
   const old = must(await db.from('payment_webhook').select('webhook_id'))
   const hook = await syncPay('/v1/webhooks', 'POST', {
-    title: 'RenderAI', url: `https://${domain}/api/syncpay`, event: 'transaction', trigger_all_products: true,
+    title: 'RenderAI', url, event: 'transaction', trigger_all_products: true,
   })
   if (!hook?.token) throw new Refused(200, 'Resposta sem o segredo do aviso')
   must(await db.from('payment_webhook').delete().eq('one', true).select('one'))
