@@ -24,18 +24,18 @@ export const longDate = (date: string) => new Date(date).toLocaleDateString('pt-
 export const credits = (amount: number) => `${amount} ${amount === 1 ? 'crédito' : 'créditos'}`
 
 /** Quanto do total recebido ainda está disponível. */
-export function CreditBar({ onNavy }: { onNavy?: boolean }) {
+export function CreditBar({ onDark }: { onDark?: boolean }) {
   const { balance, usage } = useStudio()
   if (usage.unlimited) {
-    return <p className={`text-[15px] tabular-nums ${onNavy ? 'text-white/80' : 'text-soft'}`}>{usage.month} {usage.month === 1 ? 'imagem gerada' : 'imagens geradas'} neste mês</p>
+    return <p className={`text-[15px] tabular-nums ${onDark ? 'text-white/80' : 'text-soft'}`}>{usage.month} {usage.month === 1 ? 'imagem gerada' : 'imagens geradas'} neste mês</p>
   }
   const total = (balance ?? 0) + usage.used
   return (
     <div>
-      <div className={`h-2 overflow-hidden rounded-full ${onNavy ? 'bg-white/20' : 'bg-line'}`}>
-        <div className={`h-full rounded-full ${onNavy ? 'bg-white' : 'bg-navy'} transition-[width] duration-500`} style={{ width: `${total ? ((balance ?? 0) / total) * 100 : 0}%` }} />
+      <div className={`h-2 overflow-hidden rounded-full ${onDark ? 'bg-white/20' : 'bg-line'}`}>
+        <div className={`h-full rounded-full ${onDark ? 'bg-white' : 'bg-navy'} transition-[width] duration-500`} style={{ width: `${total ? ((balance ?? 0) / total) * 100 : 0}%` }} />
       </div>
-      <p className={`mt-2 text-[15px] tabular-nums ${onNavy ? 'text-white/80' : 'text-soft'}`}>{usage.used} {usage.used === 1 ? 'usado' : 'usados'} de {total}</p>
+      <p className={`mt-2 text-[15px] tabular-nums ${onDark ? 'text-white/80' : 'text-soft'}`}>{usage.used} {usage.used === 1 ? 'usado' : 'usados'} de {total}</p>
     </div>
   )
 }

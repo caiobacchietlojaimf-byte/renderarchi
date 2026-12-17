@@ -9,6 +9,7 @@
   --color-line: #cdcdc8;
   --color-clay: #c2492a;
   --color-navy: #1f3b63;
+  --color-slab: #1b1b19;
   --font-sans: 'Archivo', system-ui, sans-serif;
 }
 
@@ -22,6 +23,7 @@
   --color-line: #3b3b38;
   --color-clay: #e8714f;
   --color-navy: #8fb1e0;
+  --color-slab: #2c2c2a;
   color-scheme: dark;
 }
 
