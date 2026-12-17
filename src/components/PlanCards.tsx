@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { Check, Star } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { INCLUDES, money, monthly, pictures, price, type Plan } from '../lib/plans'
+import { INCLUDES, VIDEO_PLAN, money, monthly, pictures, price, type Plan } from '../lib/plans'
 
 /** Cartões de preço do site e do estúdio. `action` recebe as classes do botão de cada plano. */
 export default function PlanCards({ plans, current, action }: {
@@ -40,7 +40,7 @@ export default function PlanCards({ plans, current, action }: {
                 {plan.images === null ? 'gere quantas precisar' : `${money(Math.round(plan.cents / plan.images))} por imagem`}
               </p>
               <ul className="mt-8 mb-8 grid gap-3.5 text-left">
-                {[monthly(plan.images), ...(plan.images === null ? [] : [`Gera ${pictures(plan.images)}`]), ...INCLUDES].map((item, i) => (
+                {[monthly(plan.images), ...(plan.images === null ? [] : [`Gera ${pictures(plan.images)}`]), ...(plan.id === VIDEO_PLAN ? ['Vídeo realista das suas cenas'] : []), ...INCLUDES].map((item, i) => (
                   <li key={item} className={`flex gap-3 ${i ? '' : 'font-semibold'}`}><Check className="mt-1 size-4 shrink-0 text-ink" strokeWidth={2.4} aria-hidden="true" /> {item}</li>
                 ))}
               </ul>

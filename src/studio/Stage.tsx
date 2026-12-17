@@ -1,10 +1,13 @@
 import Compare from '../components/Compare'
 import type { Render } from '../lib/api'
 
-/** Print e render sobrepostos, com o controle de comparação. */
+/** Print e render sobrepostos, com o controle de comparação. Vídeo toca sozinho, sem som. */
 export function RenderStage({ render }: { render: Render }) {
   const [width, height] = render.aspect.split(':').map(Number)
   const style = { aspectRatio: `${width}/${height}`, maxWidth: `calc(74svh * ${width / height})` }
+  if (render.kind === 'video') {
+    return <video src={render.result ?? undefined} poster={render.print ?? undefined} controls autoPlay muted loop playsInline aria-label="Vídeo realista" className="mx-auto w-full rounded-2xl bg-black object-contain" style={style} />
+  }
   if (!render.print) {
     return <img src={render.result ?? ''} alt="Render" className="mx-auto w-full rounded-2xl object-cover" style={style} />
   }

@@ -3,7 +3,7 @@ import { lightLabel } from '../../lib/lights'
 import { Listing, useList, when } from './list'
 
 const TYPES: Record<string, string> = {
-  render: 'Imagem', falha: 'Falha', conta: 'Conta', pedido: 'Pedido', credito: 'Créditos', plano: 'Plano', bloqueio: 'Bloqueio',
+  render: 'Imagem', video: 'Vídeo', falha: 'Falha', conta: 'Conta', pedido: 'Pedido', credito: 'Créditos', plano: 'Plano', bloqueio: 'Bloqueio',
 }
 const detail = (text: string) => text.replace(/^Render, luz (\w+)$/, (_, light: string) => `Render, ${lightLabel(light).toLowerCase()}`)
 
@@ -12,7 +12,7 @@ export default function UsageLog() {
   return (
     <Listing
       list={list} placeholder="Buscar por e-mail ou texto" empty="Nada registrado com este filtro."
-      filters={[['', 'Tudo'], ['render', 'Imagens'], ['falha', 'Falhas'], ['conta', 'Contas'], ['pedido', 'Pedidos'], ['credito', 'Créditos'], ['plano', 'Planos'], ['bloqueio', 'Bloqueios']]}
+      filters={[['', 'Tudo'], ['render', 'Imagens'], ['video', 'Vídeos'], ['falha', 'Falhas'], ['conta', 'Contas'], ['pedido', 'Pedidos'], ['credito', 'Créditos'], ['plano', 'Planos'], ['bloqueio', 'Bloqueios']]}
     >
       {list.items?.map((item) => (
         <li key={item.id} className="grid gap-x-6 gap-y-1 px-5 py-3.5 text-[15px] lg:grid-cols-[130px_80px_minmax(0,1fr)_minmax(0,1.3fr)]">

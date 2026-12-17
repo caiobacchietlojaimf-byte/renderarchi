@@ -8,4 +8,5 @@ export const LIGHTS = [
 
 export type LightId = (typeof LIGHTS)[number]['id']
 
-export const lightLabel = (id: string) => LIGHTS.find((l) => l.id === id)?.label ?? id
+// Vídeo não escolhe luz: mantém a do original e fica marcado como 'video'.
+export const lightLabel = (id: string) => (id === 'video' ? 'Vídeo realista' : LIGHTS.find((l) => l.id === id)?.label ?? id)

@@ -17,6 +17,11 @@ A área logada fica em `/app` (`src/studio`). A fila do render em massa roda no 
 O navegador só altera projetos, nome, favorito e projeto de um render; créditos, geração e exclusão passam por `/api`.
 Antes de publicar uma versão com migração nova, execute a migração.
 
+## Vídeo realista
+
+`/app/video` é só do plano Max (`VIDEO_PLAN` em `src/lib/plans.ts` e `PLAN` em `api/video.ts`). O navegador envia o arquivo direto ao gerador por um endereço assinado; o original não é guardado. O prompt está em `api/_video.ts`.
+Só um vídeo é gerado por vez no site inteiro, para sobrar uma das duas vagas da chave para as imagens.
+
 ## Planos e painel adm
 
 O saldo (`credits.balance`) e os limites são guardados em imagens; o site mostra 10 créditos por imagem (`CREDITS` em `src/lib/plans.ts` e `api/admin.ts`). Créditos avulsos são linhas de `plans` com `kind = 'avulso'`, vendidas só a quem tem plano ativo com limite.

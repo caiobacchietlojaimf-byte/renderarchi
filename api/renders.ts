@@ -23,7 +23,7 @@ export const GET = (request: Request) =>
       db.from('credits').select('*').eq('user_id', user.id).maybeSingle(),
       query.order('created_at', { ascending: false }).limit(PAGE),
       count().neq('status', 'failed'),
-      count().neq('status', 'failed').gte('created_at', month.toISOString()),
+      count().neq('status', 'failed').neq('kind', 'video').gte('created_at', month.toISOString()),
       count().eq('status', 'failed'),
     ])
     if (credits.error) throw credits.error

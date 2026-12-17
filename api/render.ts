@@ -10,7 +10,7 @@ const MAX_BASE64 = 4_000_000
 // A imagem de partida vem no pedido ou de um render que a pessoa já tem.
 async function readSource(db: Admin, userId: string, source: string, edit: boolean) {
   const { data, error } = await db.from('renders').select('aspect_ratio, light, project_id, name')
-    .eq('id', source).eq('user_id', userId).eq('status', 'done').maybeSingle()
+    .eq('id', source).eq('user_id', userId).eq('status', 'done').neq('kind', 'video').maybeSingle()
   if (error) throw error
   if (!data) throw new HttpError(404, 'Render não encontrado.')
   const file = await db.storage.from(BUCKET).download((edit ? resultPath : printPath)(userId, source))
@@ -138,26 +138,37 @@ export const GET = (request: Request) =>
         : { status: 'processing' }
     if (!render.job_id) return wait()
 
-    const response = await videoApi(`/v1/images/${render.job_id}`)
+    const video = render.kind === 'video'
+    const jobPath = `/v1/${video ? 'videos' : 'images'}/${render.job_id}`
+    const response = await videoApi(jobPath)
     if (!response.ok) return wait()
     const job = await response.json()
     if (job.status === 'failed') return fail('Não conseguimos gerar esta cena. Seus créditos foram devolvidos.')
     if (job.status !== 'done') return wait()
 
-    const file = await videoApi(`/v1/images/${render.job_id}/download`)
+    const file = await videoApi(`${jobPath}/download`)
     if (!file.ok) return wait()
     const original = Buffer.from(await file.arrayBuffer())
+    const bucket = db.storage.from(BUCKET)
+    const finish = async (format: string | null) => {
+      const updated = await db.from('renders').update({ status: 'done', format }).eq('id', id)
+      if (updated.error) throw updated.error
+      return { status: 'done' }
+    }
+    if (video) {
+      if (original.subarray(4, 8).toString('latin1') !== 'ftyp') return wait()
+      const saved = await bucket.upload(resultPath(user.id, id), original, { contentType: 'video/mp4', upsert: true })
+      if (saved.error) throw saved.error
+      return finish('mp4')
+    }
     if (!imageFormat(original)) return wait()
     const bytes = await keepColors(db, user.id, render, original) ?? original
     const format = imageFormat(bytes)
-    const bucket = db.storage.from(BUCKET)
     const [saved, thumb] = await Promise.all([
       bucket.upload(resultPath(user.id, id), bytes, { contentType: `image/${format}`, upsert: true }),
       makeThumb(bytes).then((small) => bucket.upload(thumbPath(user.id, id), small, { contentType: 'image/webp', upsert: true })),
     ])
     if (saved.error) throw saved.error
     if (thumb.error) console.error('Miniatura', thumb.error)
-    const updated = await db.from('renders').update({ status: 'done', format }).eq('id', id)
-    if (updated.error) throw updated.error
-    return { status: 'done' }
+    return finish(format)
   })

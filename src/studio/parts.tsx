@@ -1,4 +1,4 @@
-import { Check, ChevronDown, EllipsisVertical, Pencil, Pin, PinOff, Trash2, Wand2 } from 'lucide-react'
+import { Check, ChevronDown, EllipsisVertical, Pencil, Pin, PinOff, Play, Trash2, Wand2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { createProject, deleteRenders, organize, type Render } from '../lib/api'
@@ -162,6 +162,10 @@ export function ProjectField({ choice }: { choice: ReturnType<typeof useProjectC
 }
 
 export function Thumb({ render, className = '' }: { render: Render; className?: string }) {
+  // O servidor não extrai quadros: a capa do vídeo é o começo do próprio arquivo.
+  if (render.kind === 'video' && render.result) {
+    return <video src={`${render.result}#t=0.1`} poster={render.print ?? undefined} muted playsInline preload="metadata" aria-hidden="true" className={`bg-sheet object-cover ${className}`} />
+  }
   const src = render.thumb ?? render.result ?? render.print
   return src
     ? <img src={src} alt="" loading="lazy" className={`bg-sheet object-cover ${className} ${render.status === 'processing' ? 'opacity-50' : ''}`} />
@@ -221,7 +225,7 @@ function RenderMenu({ render }: { render: Render }) {
         </button>
         {open && (
           <div className="absolute right-0 bottom-full z-10 mb-1 w-44 rounded-2xl border border-line bg-lift p-1.5 shadow-[0_16px_48px_rgb(0_0_0/.25)]">
-            <Link to={`/app/imagem/${render.id}`} className={item}><Wand2 {...icon} /> Editar</Link>
+            <Link to={`/app/imagem/${render.id}`} className={item}>{render.kind === 'video' ? <Play {...icon} /> : <Wand2 {...icon} />} {render.kind === 'video' ? 'Abrir' : 'Editar'}</Link>
             <button className={item} onClick={() => show('nome')}><Pencil {...icon} /> Renomear</button>
             <button className={item} onClick={pin}>{render.favorite ? <PinOff {...icon} /> : <Pin {...icon} />} {render.favorite ? 'Desafixar' : 'Fixar'}</button>
             <button className={`${item} text-clay`} onClick={() => show('excluir')}><Trash2 {...icon} /> Excluir</button>
@@ -236,7 +240,7 @@ function RenderMenu({ render }: { render: Render }) {
       )}
       {dialog === 'excluir' && (
         <Confirm
-          title="Excluir este render?" text="A imagem e o print são apagados de vez. Os créditos usados não voltam." action="Excluir" onClose={() => setDialog(null)}
+          title={render.kind === 'video' ? 'Excluir este vídeo?' : 'Excluir este render?'} text={render.kind === 'video' ? 'O arquivo é apagado de vez.' : 'A imagem e o print são apagados de vez. Os créditos usados não voltam.'} action="Excluir" onClose={() => setDialog(null)}
           onConfirm={async () => patchRenders((await deleteRenders([render.id])).deleted, null)}
         />
       )}
@@ -260,6 +264,9 @@ export function RenderGrid({ renders, selected, onSelect }: {
               <Thumb render={render} className={`aspect-[4/3] w-full rounded-xl ${picked ? 'outline-2 outline-offset-3 outline-ink' : ''}`} />
               {render.status === 'processing' && (
                 <span className="absolute inset-0 grid place-items-center font-medium">Gerando…</span>
+              )}
+              {render.kind === 'video' && render.status === 'done' && (
+                <span className="absolute bottom-3 left-3 grid size-9 place-items-center rounded-full bg-[#121211]/80 text-white"><Play className="size-4 fill-current" aria-label="Vídeo" /></span>
               )}
               {render.favorite && (
                 <span className="absolute top-3 right-3 grid size-8 place-items-center rounded-full bg-[#121211]/80 text-white" title="Fixado">

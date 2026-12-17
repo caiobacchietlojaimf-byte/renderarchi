@@ -8,6 +8,7 @@ const Shell = lazy(() => import('./studio/Shell'))
 const Start = lazy(() => import('./studio/Start'))
 const NewRender = lazy(() => import('./studio/NewRender'))
 const Batch = lazy(() => import('./studio/Batch'))
+const Video = lazy(() => import('./studio/Video'))
 const Library = lazy(() => import('./studio/Library'))
 const ImagePage = lazy(() => import('./studio/ImagePage'))
 const Projects = lazy(() => import('./studio/Projects'))
@@ -41,6 +42,7 @@ export default function App() {
           <Route index element={<Start />} />
           <Route path="render" element={<NewRender />} />
           <Route path="massa" element={<Batch />} />
+          <Route path="video" element={<Video />} />
           <Route path="biblioteca" element={<Library />} />
           <Route path="imagem/:id" element={<ImagePage />} />
           <Route path="projetos" element={<Projects />} />

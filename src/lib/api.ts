@@ -7,7 +7,7 @@ export interface Render {
   light: string
   notes: string | null
   extras: string[]
-  kind: 'render' | 'edit'
+  kind: 'render' | 'edit' | 'video'
   aspect: string
   status: 'processing' | 'done'
   format: string | null

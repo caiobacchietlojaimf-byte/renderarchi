@@ -7,6 +7,10 @@ export interface Print {
 const ASPECTS: [string, number][] = [
   ['21:9', 21 / 9], ['16:9', 16 / 9], ['4:3', 4 / 3], ['1:1', 1], ['3:4', 3 / 4], ['9:16', 9 / 16],
 ]
+export const nearestAspect = (ratio: number) => {
+  const distance = (value: number) => Math.abs(Math.log(value / ratio))
+  return ASPECTS.reduce((best, next) => (distance(next[1]) < distance(best[1]) ? next : best))[0]
+}
 const MAX_SIDE = 2048
 const MAX_BASE64 = 3_800_000
 
@@ -32,10 +36,7 @@ export async function readPrint(file: File): Promise<Print> {
     url = canvas.toDataURL('image/jpeg', quality)
   }
 
-  const ratio = canvas.width / canvas.height
-  const distance = (value: number) => Math.abs(Math.log(value / ratio))
-  const [aspect] = ASPECTS.reduce((best, next) => (distance(next[1]) < distance(best[1]) ? next : best))
-  return { url, base64: url.split(',')[1], aspect }
+  return { url, base64: url.split(',')[1], aspect: nearestAspect(canvas.width / canvas.height) }
 }
 
 // Guarda o print entre a página inicial, o login e o estúdio.

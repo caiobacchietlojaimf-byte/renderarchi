@@ -19,6 +19,9 @@ const FALLBACK: Plan[] = [
   { id: 'max', name: 'Max', cents: 12990, images: null, highlight: false, kind: 'plano' },
 ]
 
+/** Único plano com vídeo por enquanto. O servidor confere em `api/video.ts`. */
+export const VIDEO_PLAN = 'max'
+
 export const INCLUDES = ['Mesma câmera e mesma geometria do print', 'Cinco luzes e ajustes por texto', 'Pastas inteiras de uma vez', 'Biblioteca, projetos e download']
 
 const number = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

@@ -39,16 +39,17 @@ function Fresh({ renders, failed, onClose }: { renders: Render[]; failed: number
   const [openId, setOpenId] = useState(renders[0].id)
   const [error, setError] = useState('')
   const render = renders.find((item) => item.id === openId) ?? renders[0]
+  const video = render.kind === 'video'
   return (
-    <section className="mb-14" aria-label="Render que acabou de ficar pronto">
+    <section className="mb-14" aria-label={video ? 'Vídeo que acabou de ficar pronto' : 'Render que acabou de ficar pronto'}>
       <div className="mb-6 flex items-center justify-between gap-4">
-        <h2 className="title text-[clamp(2.1rem,3.6vw,3rem)]" role="status">{renders.length > 1 ? 'Renders prontos' : 'Render pronto'}</h2>
+        <h2 className="title text-[clamp(2.1rem,3.6vw,3rem)]" role="status">{renders.length > 1 ? 'Renders prontos' : video ? 'Vídeo pronto' : 'Render pronto'}</h2>
         <button onClick={onClose} aria-label="Fechar destaque" title="Fechar destaque" className="rounded-full p-3 hover:bg-sheet"><X className="size-5" /></button>
       </div>
       <RenderStage render={render} />
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button onClick={() => void download(render).catch((failure: Error) => setError(failure.message))} className="btn btn-ink"><Download className="size-5" /> Baixar imagem</button>
-        <Link to={`/app/imagem/${render.id}`} className="btn btn-line"><Wand2 className="size-5" /> Abrir e ajustar</Link>
+        <button onClick={() => void download(render).catch((failure: Error) => setError(failure.message))} className="btn btn-ink"><Download className="size-5" /> {video ? 'Baixar vídeo' : 'Baixar imagem'}</button>
+        <Link to={`/app/imagem/${render.id}`} className="btn btn-line">{video ? 'Nome e projeto' : <><Wand2 className="size-5" /> Abrir e ajustar</>}</Link>
         {renders.length > 1 && (
           <div className="flex flex-wrap gap-2 sm:ml-auto" role="group" aria-label="Versões">
             {renders.map((item) => <button key={item.id} className="chip" aria-pressed={item.id === render.id} onClick={() => setOpenId(item.id)}>{lightLabel(item.light)}</button>)}

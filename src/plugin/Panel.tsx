@@ -318,7 +318,7 @@ function Renders({ onOpen }: { onOpen: (id: string) => void }) {
   const listed = new Set(renders.map((render) => render.id))
   // Depois de pronto, o trabalho aparece como render.
   const queue = jobs.filter((job) => job.status !== 'done' && !(job.renderId && listed.has(job.renderId)))
-  const recent = renders.slice(0, 30)
+  const recent = renders.filter((render) => render.kind !== 'video').slice(0, 30)
 
   if (!queue.length && !recent.length) return <p className="none soft">Seus renders aparecem aqui assim que você gerar o primeiro.</p>
   return (

@@ -9,7 +9,7 @@ function devApi(): Plugin {
     configureServer(server) {
       Object.assign(process.env, loadEnv('development', process.cwd(), ''))
       server.middlewares.use(async (req, res, next) => {
-        const route = req.url?.match(/^\/api\/(renders?|account|admin|orders|syncpay)(?:\?|$)/)?.[1]
+        const route = req.url?.match(/^\/api\/(renders?|account|admin|orders|syncpay|video)(?:\?|$)/)?.[1]
         if (!route) return next()
         const chunks: Uint8Array[] = []
         for await (const chunk of req) chunks.push(chunk as Uint8Array)

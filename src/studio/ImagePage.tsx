@@ -30,7 +30,8 @@ const TABS = [['ajustar', 'Ajustar'], ['luz', 'Outra luz'], ['dados', 'Detalhes'
 function Detail({ render }: { render: Render }) {
   const navigate = useNavigate()
   const { room, usage, projects, jobs, enqueue, patchRenders } = useStudio()
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('ajustar')
+  const video = render.kind === 'video'
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>(video ? 'dados' : 'ajustar')
   const [request, setRequest] = useState('')
   const [lights, setLights] = useState<LightId[]>([render.light === 'dourada' ? 'noite' : 'dourada'])
   const [extras, setExtras] = useState<string[]>(render.extras)
@@ -40,7 +41,7 @@ function Detail({ render }: { render: Render }) {
   const [error, setError] = useState('')
   const done = render.status === 'done'
   // De um ajuste, refazer a luz partiria da imagem anterior e perderia o ajuste.
-  const tabs = TABS.filter(([key]) => key !== 'luz' || render.kind === 'render')
+  const tabs = video ? [] : TABS.filter(([key]) => key !== 'luz' || render.kind === 'render')
   const children = jobs.filter((job) => job.source === render.id)
 
   const attempt = (work: Promise<unknown>) => {
@@ -70,7 +71,7 @@ function Detail({ render }: { render: Render }) {
               <Pin className={`size-5 ${render.favorite ? 'fill-current' : ''}`} />
             </button>
             <button onClick={() => setRemoving(true)} aria-label="Excluir" title="Excluir" className="rounded-full p-3 hover:bg-sheet"><Trash2 className="size-5" /></button>
-            <button onClick={() => attempt(downloadBeforeAfter(render))} className="btn btn-line !px-5 !py-3"><Columns2 className="size-4" /> Antes e depois</button>
+            {!video && <button onClick={() => attempt(downloadBeforeAfter(render))} className="btn btn-line !px-5 !py-3"><Columns2 className="size-4" /> Antes e depois</button>}
             <button onClick={() => attempt(download(render))} className="btn btn-ink !px-5 !py-3"><Download className="size-4" /> Baixar</button>
           </div>
         )}
@@ -79,7 +80,7 @@ function Detail({ render }: { render: Render }) {
 
       <div className={`grid gap-10 ${done ? 'xl:grid-cols-[minmax(0,1fr)_400px]' : ''}`}>
         <div className="min-w-0">
-          {done ? <RenderStage render={render} /> : <Generating image={render.print} status="running" since={Date.parse(render.createdAt)} detail={lightLabel(render.light)} />}
+          {done ? <RenderStage render={render} /> : <Generating video={video} image={render.print} status="running" since={Date.parse(render.createdAt)} detail={lightLabel(render.light)} />}
           {children.length > 0 && (
             <ul className="mt-5 divide-y divide-line rounded-2xl border border-line" aria-label="Versões pedidas a partir desta">
               {children.map((job) => (
@@ -96,9 +97,11 @@ function Detail({ render }: { render: Render }) {
 
         {done && (
           <div className="min-w-0">
-            <div className="mb-6 flex gap-2" role="group" aria-label="Painel">
-              {tabs.map(([key, label]) => <button key={key} className="chip" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
-            </div>
+            {tabs.length > 0 && (
+              <div className="mb-6 flex gap-2" role="group" aria-label="Painel">
+                {tabs.map(([key, label]) => <button key={key} className="chip" aria-pressed={tab === key} onClick={() => setTab(key)}>{label}</button>)}
+              </div>
+            )}
 
             {tab === 'ajustar' && (
               <div className="grid gap-5">
@@ -138,7 +141,7 @@ function Detail({ render }: { render: Render }) {
                 </label>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 border-t border-line pt-6">
                   <dt className="text-soft">Criado em</dt><dd>{new Date(render.createdAt).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' })}</dd>
-                  <dt className="text-soft">Luz</dt><dd>{lightLabel(render.light)}</dd>
+                  <dt className="text-soft">{video ? 'Tipo' : 'Luz'}</dt><dd>{lightLabel(render.light)}</dd>
                   <dt className="text-soft">Proporção</dt><dd>{render.aspect}</dd>
                   {render.extras.length > 0 && <><dt className="text-soft">Detalhes</dt><dd>{render.extras.map(extraLabel).join(', ')}</dd></>}
                   {render.notes && <><dt className="text-soft">{render.kind === 'edit' ? 'Ajuste' : 'Observações'}</dt><dd className="break-words">{render.notes}</dd></>}
@@ -150,7 +153,7 @@ function Detail({ render }: { render: Render }) {
       </div>
       {removing && (
         <Confirm
-          title="Excluir este render?" text="A imagem e o print são apagados de vez. Os créditos usados não voltam." action="Excluir"
+          title={video ? 'Excluir este vídeo?' : 'Excluir este render?'} text={video ? 'O arquivo é apagado de vez.' : 'A imagem e o print são apagados de vez. Os créditos usados não voltam.'} action="Excluir"
           onClose={() => setRemoving(false)}
           onConfirm={async () => {
             await deleteRenders([render.id])

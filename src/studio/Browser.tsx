@@ -68,6 +68,7 @@ export default function RenderBrowser({ projectId, zipName, empty }: { projectId
         <select className="field !w-auto !py-2.5" value={light} onChange={(event) => setLight(event.target.value)} aria-label="Filtrar por luz">
           <option value="">Todas as luzes</option>
           {LIGHTS.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
+          {all.some((render) => render.kind === 'video') && <option value="video">Só vídeos</option>}
         </select>
         {!projectId && projects.length > 0 && (
           <select className="field !w-auto max-w-[220px] !py-2.5" value={project} onChange={(event) => setProject(event.target.value)} aria-label="Filtrar por projeto">
@@ -124,7 +125,7 @@ export default function RenderBrowser({ projectId, zipName, empty }: { projectId
       {removing && (
         <Confirm
           title={`Excluir ${ids.length} ${ids.length === 1 ? 'render' : 'renders'}?`}
-          text="As imagens e os prints são apagados de vez. Os créditos usados não voltam."
+          text="Os arquivos são apagados de vez. Os créditos usados não voltam."
           action="Excluir" onClose={() => setRemoving(false)}
           onConfirm={async () => {
             const { deleted } = await deleteRenders(ids)

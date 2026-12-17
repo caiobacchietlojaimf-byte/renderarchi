@@ -1,4 +1,4 @@
-import { ChevronUp, CreditCard, House, Images, Layers, LogOut, Menu, Monitor, Moon, Puzzle, Settings, ShieldCheck, Sparkles, Sun, X } from 'lucide-react'
+import { ChevronUp, CreditCard, House, Images, Layers, LogOut, Menu, Monitor, Moon, Puzzle, Settings, ShieldCheck, Sparkles, Sun, Video, X } from 'lucide-react'
 import { Suspense, useEffect, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
@@ -7,13 +7,14 @@ import { supabase } from '../lib/supabase'
 import { setTheme, THEMES, useApplyTheme, useTheme } from '../lib/theme'
 import { useSession } from '../lib/useSession'
 import { CreditBar, Failure, useDismiss } from './parts'
-import { creditCount } from '../lib/plans'
+import { creditCount, VIDEO_PLAN } from '../lib/plans'
 import { StudioProvider, useStudio } from './store'
 
 const NAV = [
   { to: '/app', label: 'Início', icon: House },
   { to: '/app/render', label: 'Novo render', icon: Sparkles },
   { to: '/app/massa', label: 'Render em massa', icon: Layers },
+  { to: '/app/video', label: 'Vídeo', icon: Video, max: true },
   { to: '/app/biblioteca', label: 'Biblioteca', icon: Images },
   { to: '/app/plugin', label: 'Plugin SketchUp', icon: Puzzle },
   { to: '/app/planos', label: 'Planos', icon: CreditCard },
@@ -93,7 +94,7 @@ function Loading() {
 }
 
 function Sidebar({ onNavigate }: { onNavigate: () => void }) {
-  const { jobs } = useStudio()
+  const { jobs, usage, ready } = useStudio()
   const open = jobs.filter((job) => job.status !== 'done' && job.status !== 'failed')
   const finished = jobs.length - open.length
 
@@ -105,13 +106,14 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
       </div>
       <nav aria-label="Menu do estúdio">
         <ul className="grid gap-1">
-          {NAV.map(({ to, label, icon: Icon }) => (
+          {NAV.map(({ to, label, icon: Icon, max }) => (
             <li key={to}>
               <NavLink
                 to={to} end={to === '/app'} onClick={onNavigate}
                 className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3.5 py-3 font-medium transition-colors ${isActive ? 'bg-ink text-sheet' : 'text-soft hover:bg-paper hover:text-ink'}`}
               >
                 <Icon className="size-[19px] shrink-0" strokeWidth={1.8} /> {label}
+                {max && ready && usage.plan !== VIDEO_PLAN && <span className="ml-auto rounded-full border border-current px-2 text-[13px] leading-5">Max</span>}
               </NavLink>
             </li>
           ))}
