@@ -17,13 +17,13 @@ export default function Plans() {
           <h2 className="mt-1 text-4xl font-semibold">{current.name}</h2>
           <ul className="mt-6 grid gap-3">
             {current.includes.map((item) => (
-              <li key={item} className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-clay" /> {item}</li>
+              <li key={item} className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-navy" /> {item}</li>
             ))}
           </ul>
         </div>
         <div className="lg:border-l lg:border-line lg:pl-14">
           <p className="text-soft">Disponível agora</p>
-          <p className="mt-1 text-4xl font-semibold tabular-nums">{balance === null ? 'Indisponível' : credits(balance)}</p>
+          <p className="mt-1 text-4xl font-semibold text-navy tabular-nums">{balance === null ? 'Indisponível' : credits(balance)}</p>
           <div className="mt-7"><CreditBar /></div>
           <p className="mt-6 leading-relaxed text-soft">Cada render, ajuste ou versão em outra luz usa 1 crédito. Se a geração falhar, ele volta sozinho.</p>
         </div>
@@ -37,7 +37,7 @@ export default function Plans() {
               <p className="mt-2 text-lg">{plan.price}</p>
               <ul className="mt-5 mb-7 grid gap-3">
                 {plan.includes.map((item) => (
-                  <li key={item} className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-clay" /> {item}</li>
+                  <li key={item} className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-navy" /> {item}</li>
                 ))}
               </ul>
               {plan.checkout && <a href={plan.checkout} className="btn btn-ink mt-auto">Assinar</a>}

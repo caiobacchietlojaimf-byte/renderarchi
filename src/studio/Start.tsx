@@ -31,14 +31,14 @@ export default function Start() {
       <h1 className="title mb-8 text-[clamp(2.1rem,3.6vw,3rem)]">{hello()}{first && `, ${first}`}</h1>
 
       <section aria-label="Plano e créditos" className="grid overflow-hidden rounded-2xl border border-line bg-sheet xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <div className="flex flex-col p-6 sm:p-8">
+        <div className="flex flex-col bg-[#1c3557] p-6 text-white sm:p-8">
           <div className="flex items-center justify-between gap-4">
-            <p className="text-soft">Créditos disponíveis</p>
-            <p className="rounded-full border border-line px-3 py-1 text-[15px] font-medium">Plano {planOf(usage.plan).name}</p>
+            <p className="text-white/80">Créditos disponíveis</p>
+            <p className="rounded-full border border-white/35 px-3 py-1 text-[15px] font-medium">Plano {planOf(usage.plan).name}</p>
           </div>
           <p className="mt-2 text-7xl font-semibold tracking-tight tabular-nums">{balance ?? '–'}</p>
-          <div className="mt-6"><CreditBar /></div>
-          <div className="mt-7"><Link to="/app/planos" className="btn btn-ink !px-5 !py-3">Ver planos</Link></div>
+          <div className="mt-6"><CreditBar onNavy /></div>
+          <div className="mt-7"><Link to="/app/planos" className="btn bg-white !px-5 !py-3 text-[#1c3557] hover:bg-white/85">Ver planos</Link></div>
         </div>
         <dl className="grid grid-cols-2 gap-px border-t border-line bg-line xl:border-t-0 xl:border-l">
           {numbers.map(({ label, value, note }) => (

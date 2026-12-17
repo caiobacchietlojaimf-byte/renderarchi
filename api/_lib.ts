@@ -102,6 +102,10 @@ export const videoApi = (path: string, init: RequestInit = {}) =>
     headers: { Authorization: `Bearer ${env('VIDEOAPI_KEY')}`, 'Content-Type': 'application/json' },
   })
 
+// Motivo curto de uma recusa da VideoAPI, para o painel adm. Nunca inclui a chave.
+export const refusal = (status: number, body: { code?: unknown; error?: unknown } | null) =>
+  `${status} ${String(body?.code ?? body?.error ?? 'sem detalhe').slice(0, 160)}`
+
 export const printPath = (userId: string, id: string) => `${userId}/${id}-print.jpg`
 export const resultPath = (userId: string, id: string) => `${userId}/${id}-render`
 export const thumbPath = (userId: string, id: string) => `${userId}/${id}-thumb.webp`

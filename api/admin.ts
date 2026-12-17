@@ -1,4 +1,4 @@
-import { HttpError, admin, handle, requireUser, type Admin } from './_lib.js'
+import { HttpError, admin, handle, refusal, requireUser, videoApi, type Admin } from './_lib.js'
 
 const PAGE = 200
 const MAX_ADJUST = 10_000
@@ -14,20 +14,28 @@ export const GET = (request: Request) =>
   handle(async () => {
     const db = admin()
     await requireAdmin(request, db)
-    const page = Math.max(1, Math.trunc(Number(new URL(request.url, 'http://localhost').searchParams.get('page'))) || 1)
+    const params = new URL(request.url, 'http://localhost').searchParams
+    if (params.has('gerador')) {
+      // Sai do mesmo servidor que gera os renders, então mostra o que ele encontra.
+      const response = await videoApi('/v1/key')
+      const body = await response.json().catch(() => null)
+      return { ok: response.ok, detail: response.ok ? String(body?.status ?? '') : refusal(response.status, body) }
+    }
+    const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1)
     const month = new Date()
     month.setUTCDate(1)
     month.setUTCHours(0, 0, 0, 0)
     const count = () => db.from('renders').select('id', { count: 'exact', head: true })
 
-    const [users, done, recent, failed, running] = await Promise.all([
+    const [users, done, recent, failed, running, failures] = await Promise.all([
       db.auth.admin.listUsers({ page, perPage: PAGE }),
       count().eq('status', 'done'),
       count().eq('status', 'done').gte('created_at', month.toISOString()),
       count().eq('status', 'failed'),
       count().eq('status', 'processing'),
+      db.from('renders').select('id, error, created_at').eq('status', 'failed').order('created_at', { ascending: false }).limit(8),
     ])
-    for (const { error } of [users, done, recent, failed, running]) if (error) throw error
+    for (const { error } of [users, done, recent, failed, running, failures]) if (error) throw error
 
     const list = users.data.users
     const credits = list.length
@@ -44,6 +52,7 @@ export const GET = (request: Request) =>
         failed: failed.count ?? 0,
         running: running.count ?? 0,
       },
+      failures: (failures.data ?? []).map((row) => ({ id: row.id, error: row.error ?? '', createdAt: row.created_at })),
       more: list.length === PAGE,
       users: list.map((user) => {
         const row = byUser.get(user.id)

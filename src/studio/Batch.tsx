@@ -174,7 +174,7 @@ function Queue({ anchor }: { anchor: React.RefObject<HTMLElement | null> }) {
         </div>
       </div>
       <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-line">
-        <div className="h-full rounded-full bg-clay transition-[width] duration-500" style={{ width: `${((jobs.length - left) / jobs.length) * 100}%` }} />
+        <div className="h-full rounded-full bg-navy transition-[width] duration-500" style={{ width: `${((jobs.length - left) / jobs.length) * 100}%` }} />
       </div>
       <div className="mt-3"><Failure>{error}</Failure></div>
       <ul className="mt-3 grid max-h-[460px] grid-cols-[repeat(auto-fill,minmax(min(100%,290px),1fr))] gap-x-6 overflow-y-auto">

@@ -1,7 +1,7 @@
 import { Search } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
-import { adjustCredits, listUsers, type AdminTotals, type AdminUser } from '../lib/api'
+import { adjustCredits, listUsers, testGenerator, type AdminTotals, type AdminUser } from '../lib/api'
 import { planOf } from '../lib/plans'
 import { Failure, PageHead } from './parts'
 import { useStudio } from './store'
@@ -17,6 +17,7 @@ export default function AdminPanel() {
 function Panel() {
   const { session, refresh } = useStudio()
   const [totals, setTotals] = useState<AdminTotals | null>(null)
+  const [failures, setFailures] = useState<{ id: string; error: string; createdAt: string }[]>([])
   const [users, setUsers] = useState<AdminUser[]>([])
   const [page, setPage] = useState(1)
   const [more, setMore] = useState(false)
@@ -28,6 +29,7 @@ function Panel() {
     try {
       const data = await listUsers(next)
       setTotals(data.totals)
+      setFailures(data.failures)
       setUsers((old) => (next === 1 ? data.users : [...old, ...data.users.filter((user) => !old.some((other) => other.id === user.id))]))
       setMore(data.more)
       setPage(next)
@@ -72,6 +74,8 @@ function Panel() {
         </dl>
       )}
 
+      <Generator failures={failures} />
+
       <section className="mt-10">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
           <h2 className="text-2xl font-semibold">Contas</h2>
@@ -103,6 +107,53 @@ function Panel() {
         {more && <div className="mt-8 text-center"><button className="btn btn-line" onClick={() => void load(page + 1)}>Carregar mais contas</button></div>}
       </section>
     </>
+  )
+}
+
+// O que fazer diante de cada recusa documentada pela VideoAPI.
+const HELP: [string, string][] = [
+  ['network_limit', 'A chave foi usada em redes demais nas últimas 24 h. Peça à VideoAPI para aumentar o limite de redes desta chave.'],
+  ['daily_limit', 'A chave atingiu o limite de gerações em 24 h.'],
+  ['401', 'A chave está errada ou bloqueada. Confira a variável VIDEOAPI_KEY na Vercel.'],
+  ['402', 'A chave está sem saldo na VideoAPI.'],
+  ['503', 'O serviço da VideoAPI está instável. Tente mais tarde.'],
+]
+const helpFor = (detail: string) => HELP.find(([code]) => detail.includes(code))?.[1]
+
+function Generator({ failures }: { failures: { id: string; error: string; createdAt: string }[] }) {
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; detail: string } | null>(null)
+  const test = async () => {
+    setBusy(true)
+    setResult(await testGenerator().catch((failure: Error) => ({ ok: false, detail: failure.message })))
+    setBusy(false)
+  }
+  return (
+    <section className="mt-5 rounded-2xl border border-line p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold">Gerador</h2>
+          <p role="status" className={result && !result.ok ? 'mt-1 font-medium text-clay' : 'mt-1 text-soft'}>
+            {!result ? 'Confira se o site está conseguindo falar com a VideoAPI.' : result.ok ? 'Funcionando.' : `Recusou a conexão: ${result.detail}`}
+          </p>
+          {result && !result.ok && helpFor(result.detail) && <p className="mt-1">{helpFor(result.detail)}</p>}
+        </div>
+        <button onClick={() => void test()} disabled={busy} className="btn btn-line !px-5 !py-2.5">{busy ? 'Testando…' : 'Testar gerador'}</button>
+      </div>
+      {failures.length > 0 && (
+        <details className="mt-4 border-t border-line pt-4">
+          <summary className="font-medium">Últimas falhas</summary>
+          <ul className="mt-3 grid gap-2 text-[15px]">
+            {failures.map((item) => (
+              <li key={item.id} className="flex flex-wrap gap-x-4">
+                <span className="text-soft tabular-nums">{new Date(item.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                <span className="min-w-0 break-words">{item.error}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
   )
 }
 

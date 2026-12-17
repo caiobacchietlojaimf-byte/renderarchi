@@ -1,6 +1,6 @@
 import {
   ASPECTS, BUCKET, HttpError, admin, buildEditPrompt, buildPrompt, cleanExtras, handle, imageFormat, isLight,
-  makeJpeg, makeThumb, printPath, requireUser, resultPath, thumbPath, videoApi, type Admin,
+  makeJpeg, makeThumb, printPath, refusal, requireUser, resultPath, thumbPath, videoApi, type Admin,
 } from './_lib.js'
 
 const STALE_MS = 20 * 60 * 1000
@@ -60,6 +60,7 @@ export const POST = (request: Request) =>
     if (error) throw error
     if (!id) throw new HttpError(402, 'Seus créditos acabaram.')
 
+    let reason = 'Falha interna ao iniciar.'
     try {
       const response = await videoApi('/v1/images', {
         method: 'POST',
@@ -72,7 +73,9 @@ export const POST = (request: Request) =>
       const job = await response.json().catch(() => ({}))
       if (!response.ok || !job.id) {
         console.error('VideoAPI', response.status, job)
-        throw response.status === 429
+        reason = `Gerador recusou: ${refusal(response.status, job)}`
+        // O limite diário também chega como 429, mas esperar alguns segundos não resolve.
+        throw response.status === 429 && job.code !== 'daily_limit'
           ? new HttpError(429, 'O gerador está ocupado. Vamos tentar de novo em instantes.')
           : new HttpError(502, 'O gerador está indisponível. Seu crédito foi devolvido.')
       }
@@ -82,7 +85,7 @@ export const POST = (request: Request) =>
         .upload(printPath(user.id, id), bytes, { contentType: 'image/jpeg' })
       if (saved.error) throw saved.error
     } catch (failure) {
-      await db.rpc('fail_render', { p_render: id, p_error: 'Não foi possível iniciar o render.' })
+      await db.rpc('fail_render', { p_render: id, p_error: reason })
       // Fila cheia não é falha: a página tenta de novo, então a tentativa não fica no histórico.
       if (failure instanceof HttpError && failure.status === 429) await db.from('renders').delete().eq('id', id)
       throw failure

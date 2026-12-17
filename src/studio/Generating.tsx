@@ -103,8 +103,8 @@ export default function Generating({ image, status, since, detail }: {
         {steps.map((step, index) => (
           <li key={step} aria-current={index === current ? 'step' : undefined} className={`border-t-2 pt-3 ${index <= current ? 'border-ink' : 'border-line text-soft'}`}>
             <span className="flex items-center gap-2 font-semibold">
-              {index < current && <Check className="size-4 text-clay" aria-label="Concluído" />}
-              {index === current && <span className="size-2 rounded-full bg-clay motion-safe:animate-pulse" aria-hidden="true" />}
+              {index < current && <Check className="size-4 text-navy" aria-label="Concluído" />}
+              {index === current && <span className="size-2 rounded-full bg-navy motion-safe:animate-pulse" aria-hidden="true" />}
               {step}
             </span>
           </li>

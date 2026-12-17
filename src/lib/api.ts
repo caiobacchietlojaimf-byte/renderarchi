@@ -84,7 +84,8 @@ export interface AdminUser {
   admin: boolean
 }
 export const listUsers = (page: number) =>
-  call<{ totals: AdminTotals; more: boolean; users: AdminUser[] }>(`/api/admin?page=${page}`)
+  call<{ totals: AdminTotals; failures: { id: string; error: string; createdAt: string }[]; more: boolean; users: AdminUser[] }>(`/api/admin?page=${page}`)
+export const testGenerator = () => call<{ ok: boolean; detail: string }>('/api/admin?gerador')
 export const adjustCredits = (userId: string, amount: number) =>
   call<{ balance: number }>('/api/admin', 'POST', { userId, amount })
 
