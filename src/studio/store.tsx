@@ -10,6 +10,7 @@ import { readPrint, type Print } from '../lib/print'
 const PARALLEL = 2
 const POLL_MS = 5000
 const BUSY_RETRY_MS = 15_000
+const VIDEO_RETRIES = 2
 const URL_LIFE_MS = 45 * 60_000
 
 export interface Job {
@@ -27,6 +28,10 @@ export interface Job {
   mode?: 'edit'
   /** Com isto, a imagem vira vídeo em vez de render. */
   video?: VideoChoice
+  /** Vezes em que o gerador de vídeo caiu e o pedido foi refeito. */
+  tries?: number
+  /** O gerador recusou o texto completo: a nova tentativa vai com o texto curto. */
+  simple?: boolean
   renderId?: string
   startedAt?: number
   error?: string
@@ -129,7 +134,7 @@ export function StudioProvider({ session, children }: { session: Session; childr
       const print = job.print ?? (job.file ? await readPrint(job.file) : undefined)
       if (job.video) {
         const { id } = await startVideo({
-          ...job.video, image: print?.base64, aspect: print?.aspect, source: job.source, notes: job.notes, name: job.name, projectId: job.projectId,
+          ...job.video, simple: job.simple, image: print?.base64, aspect: print?.aspect, source: job.source, notes: job.notes, name: job.name, projectId: job.projectId,
         })
         patchJob(job.key, { status: 'running', renderId: id, startedAt: Date.now() })
         return
@@ -189,7 +194,7 @@ export function StudioProvider({ session, children }: { session: Session; childr
     const poll = async () => {
       const finished = (await Promise.all(runningKey.split(',').map(async (id) => {
         const result = await checkRender(id).catch((failure) =>
-          failure instanceof ApiError && failure.status === 404 ? { status: 'failed' as const, error: failure.message } : null)
+          failure instanceof ApiError && failure.status === 404 ? { status: 'failed' as const, error: failure.message, again: undefined } : null)
         return result && result.status !== 'processing' ? { id, ...result } : null
       }))).filter((item) => item !== null)
       if (!alive) return
@@ -198,9 +203,12 @@ export function StudioProvider({ session, children }: { session: Session; childr
         await refresh().catch(() => {})
         setJobs((list) => list.map((job) => {
           const end = finished.find((item) => item.id === job.renderId)
-          return end && job.status === 'running'
-            ? { ...job, status: end.status === 'done' ? 'done' : 'failed', error: end.error }
-            : job
+          if (!end || job.status !== 'running') return job
+          if (end.again && job.video && (job.tries ?? 0) < VIDEO_RETRIES) {
+            launched.current.delete(job.key)
+            return { ...job, status: 'waiting', renderId: undefined, startedAt: undefined, tries: (job.tries ?? 0) + 1, simple: job.simple || end.again === 'simple' }
+          }
+          return { ...job, status: end.status === 'done' ? 'done' : 'failed', error: end.error }
         }))
       }
       if (alive) timer = window.setTimeout(poll, POLL_MS)
@@ -228,7 +236,7 @@ export function StudioProvider({ session, children }: { session: Session; childr
   }, [])
   const retry = useCallback((key: string) => {
     launched.current.delete(key)
-    patchJob(key, { status: 'waiting', error: undefined, renderId: undefined })
+    patchJob(key, { status: 'waiting', error: undefined, renderId: undefined, tries: 0, simple: false })
   }, [patchJob])
   const clearQueue = useCallback(() =>
     setJobs((list) => list.filter((job) => job.status === 'sending' || job.status === 'running')), [])

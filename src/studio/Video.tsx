@@ -96,7 +96,7 @@ function Create() {
     )
   }
   if (job && job.status !== 'done') {
-    return <Generating video image={picture} status={job.status} since={job.startedAt} detail={MOTIONS.find((item) => item.id === job.video?.motion)?.label} />
+    return <Generating video image={picture} status={job.status} since={job.startedAt} detail={`${MOTIONS.find((item) => item.id === job.video?.motion)?.label ?? ''}${job.tries ? ', nova tentativa' : ''}`} />
   }
 
   return (

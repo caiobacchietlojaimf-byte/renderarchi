@@ -144,7 +144,12 @@ export const GET = (request: Request) =>
     if (!response.ok) return wait()
     const job = await response.json()
     if (job.status === 'failed') {
-      return fail(render.kind === 'video' ? 'O gerador não conseguiu fazer este vídeo agora. Tente de novo em alguns minutos.' : 'Não conseguimos gerar esta cena. Seus créditos foram devolvidos.')
+      if (!video) return fail('Não conseguimos gerar esta cena. Seus créditos foram devolvidos.')
+      // O gerador de vídeo cai de vez em quando; o site refaz o pedido sozinho.
+      console.error('VideoAPI vídeo', job.error)
+      const failed = await fail('O gerador não conseguiu fazer este vídeo agora. Tente de novo em alguns minutos.')
+      const why = String(job.error ?? '')
+      return { ...failed, again: /as described/i.test(why) ? 'simple' : /unavailable|few minutes/i.test(why) ? 'same' : undefined }
     }
     if (job.status !== 'done') return wait()
 

@@ -76,9 +76,9 @@ export interface RenderRequest {
 }
 
 export const startRender = (request: RenderRequest) => call<{ id: string }>('/api/render', 'POST', request)
-export const startVideo = (request: Omit<RenderRequest, 'light' | 'extras' | 'mode'> & VideoChoice) => call<{ id: string }>('/api/video', 'POST', request)
+export const startVideo = (request: Omit<RenderRequest, 'light' | 'extras' | 'mode'> & VideoChoice & { simple?: boolean }) => call<{ id: string }>('/api/video', 'POST', request)
 export const checkRender = (id: string) =>
-  call<{ status: 'processing' | 'done' | 'failed'; error?: string }>(`/api/render?id=${id}`)
+  call<{ status: 'processing' | 'done' | 'failed'; error?: string; again?: 'same' | 'simple' }>(`/api/render?id=${id}`)
 export const listRenders = (before?: string) =>
   call<{ balance: number; usage: Usage; more: boolean; renders: Render[] }>(`/api/renders${before ? `?before=${encodeURIComponent(before)}` : ''}`)
 export const deleteRenders = (ids: string[]) => call<{ deleted: string[] }>('/api/renders', 'DELETE', { ids })

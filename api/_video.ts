@@ -21,5 +21,8 @@ const MOTIONS: Record<string, string> = {
 
 export const isMotion = (value: unknown): value is string => typeof value === 'string' && Object.hasOwn(MOTIONS, value)
 
-export const buildVideoPrompt = (motion: string, notes: string) =>
-  `${PROMPT}${MOTIONS[motion]}${notes ? `\nNotes from the architect (may be in Portuguese). Apply only what they ask, all else stays locked: ${notes}` : ''}`
+// O gerador às vezes recusa o texto completo para certas imagens; este, mais curto, costuma passar.
+const SIMPLE = 'Cinematic architectural film starting exactly from this frame. The architecture, furniture, objects, materials, colors and lighting stay perfectly rigid and unchanged for the whole shot; nothing is added, removed or redesigned, and newly revealed areas simply continue the same surfaces. Only subtle natural motion of what is already there: leaves, water, curtains. One continuous shot, no cuts, no shake, no text. Photorealistic, quiet ambient sound. Camera: '
+
+export const buildVideoPrompt = (motion: string, notes: string, simple = false) =>
+  `${simple ? SIMPLE : PROMPT}${MOTIONS[motion]}${notes ? `\nNotes from the architect (may be in Portuguese). Apply only what they ask, all else stays locked: ${notes}` : ''}`

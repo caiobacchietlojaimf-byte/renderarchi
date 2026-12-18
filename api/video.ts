@@ -73,7 +73,7 @@ export const POST = (request: Request) =>
       const response = await videoApi('/v1/videos', {
         method: 'POST',
         body: JSON.stringify({
-          prompt: buildVideoPrompt(motion, notes), aspect_ratio: aspect, duration_seconds: seconds,
+          prompt: buildVideoPrompt(motion, notes, body.simple === true), aspect_ratio: aspect, duration_seconds: seconds,
           images: [{ mime_type: 'image/jpeg', data_base64: image.toString('base64'), filename: 'render.jpg' }],
         }),
       })
