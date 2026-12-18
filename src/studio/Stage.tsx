@@ -1,7 +1,7 @@
 import Compare from '../components/Compare'
 import type { Render } from '../lib/api'
 
-/** Print e render sobrepostos, com o controle de comparação. Vídeo toca sozinho, sem som. */
+/** Print e render sobrepostos, com o controle de comparação. Vídeo toca sozinho, sem som, sobre a imagem de que partiu. */
 export function RenderStage({ render }: { render: Render }) {
   const [width, height] = render.aspect.split(':').map(Number)
   const style = { aspectRatio: `${width}/${height}`, maxWidth: `calc(74svh * ${width / height})` }

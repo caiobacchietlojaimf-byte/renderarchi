@@ -1,4 +1,4 @@
-import { ArrowLeft, Columns2, Download, Pin, Trash2, Wand2 } from 'lucide-react'
+import { ArrowLeft, Columns2, Download, Pin, Trash2, Video, Wand2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { deleteRenders, organize, type Render } from '../lib/api'
@@ -71,6 +71,7 @@ function Detail({ render }: { render: Render }) {
               <Pin className={`size-5 ${render.favorite ? 'fill-current' : ''}`} />
             </button>
             <button onClick={() => setRemoving(true)} aria-label="Excluir" title="Excluir" className="rounded-full p-3 hover:bg-sheet"><Trash2 className="size-5" /></button>
+            {!video && <Link to={`/app/video?de=${render.id}`} className="btn btn-line !px-5 !py-3"><Video className="size-4" /> Criar vídeo</Link>}
             {!video && <button onClick={() => attempt(downloadBeforeAfter(render))} className="btn btn-line !px-5 !py-3"><Columns2 className="size-4" /> Antes e depois</button>}
             <button onClick={() => attempt(download(render))} className="btn btn-ink !px-5 !py-3"><Download className="size-4" /> Baixar</button>
           </div>

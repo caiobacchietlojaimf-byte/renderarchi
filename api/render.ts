@@ -143,7 +143,9 @@ export const GET = (request: Request) =>
     const response = await videoApi(jobPath)
     if (!response.ok) return wait()
     const job = await response.json()
-    if (job.status === 'failed') return fail('Não conseguimos gerar esta cena. Seus créditos foram devolvidos.')
+    if (job.status === 'failed') {
+      return fail(render.kind === 'video' ? 'O gerador não conseguiu fazer este vídeo agora. Tente de novo em alguns minutos.' : 'Não conseguimos gerar esta cena. Seus créditos foram devolvidos.')
+    }
     if (job.status !== 'done') return wait()
 
     const file = await videoApi(`${jobPath}/download`)

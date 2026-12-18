@@ -1,10 +1,11 @@
-import { ArrowLeft, Camera, Check, Download, ExternalLink, Eye, Frame, Layers, LoaderCircle, LogOut, MoveVertical, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowLeft, Camera, Check, Download, ExternalLink, Eye, Frame, Layers, LoaderCircle, LogOut, MoveVertical, Play, RotateCcw, Sparkles, Video } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import type { Render } from '../lib/api'
 import { EXTRAS } from '../lib/extras'
 import { fileName, renderName } from '../lib/files'
 import { LIGHTS, lightLabel, type LightId } from '../lib/lights'
-import { creditCount, credits } from '../lib/plans'
+import { MOTIONS, type MotionId } from '../lib/motions'
+import { VIDEO_PLAN, creditCount, credits } from '../lib/plans'
 import { PLUGIN_VERSION } from '../lib/plugin'
 import { readPrefs } from '../lib/prefs'
 import type { Print } from '../lib/print'
@@ -141,6 +142,9 @@ function Create({ onSent }: { onSent: () => void }) {
   const [title, setTitle] = useState('')
   const [scenes, setScenes] = useState<string[]>([])
   const [picked, setPicked] = useState<number[]>([])
+  // Prévia das cenas: a captura já feita é a mesma que vai para o render.
+  const [shots, setShots] = useState<Record<string, Print>>({})
+  const [focus, setFocus] = useState<number | null>(null)
   const [mode, setMode] = useState<'vista' | 'cenas'>('vista')
   const [aspect, setAspect] = useState('16:9')
   const [framed, setFramed] = useState(false)
@@ -183,7 +187,7 @@ function Create({ onSent }: { onSent: () => void }) {
   const change = (shape: string) => {
     setAspect(shape)
     if (framed) void ask('frame', { aspect: shape }).catch(() => {})
-    if (print) void capture(shape)
+    if (mode === 'cenas') { if (focus !== null && !shots[`${focus}|${shape}`]) void preview(focus, shape) } else if (print) void capture(shape)
   }
   // Mexer na câmera muda a vista, então a captura é refeita.
   const move = (name: 'level' | 'eye') => run('Ajustando a câmera', async () => {
@@ -196,6 +200,20 @@ function Create({ onSent }: { onSent: () => void }) {
   })
 
   const batch = mode === 'cenas'
+  const shown = focus === null ? undefined : shots[`${focus}|${aspect}`]
+  const preview = (index: number, shape = aspect) => run('Carregando a prévia', async () => {
+    setFocus(index)
+    const shot = await take(shape, index)
+    setShots((old) => ({ ...old, [`${index}|${shape}`]: shot }))
+  })
+  const mark = (index: number) => {
+    const next = toggle(picked, index).sort((a, b) => a - b)
+    setPicked(next)
+    if (next.includes(index)) {
+      if (shots[`${index}|${aspect}`]) setFocus(index)
+      else void preview(index)
+    } else if (focus === index) setFocus(next.length ? next[next.length - 1] : null)
+  }
   const total = batch ? picked.length : 1
   const allowed = Math.min(total, room)
 
@@ -208,7 +226,7 @@ function Create({ onSent }: { onSent: () => void }) {
     } else {
       for (const [count, index] of picked.slice(0, allowed).entries()) {
         setBusy(`Capturando a cena ${count + 1} de ${allowed}`)
-        const shot = await take(aspect, index)
+        const shot = shots[`${index}|${aspect}`] ?? await take(aspect, index)
         enqueue([{ ...common, name: scenes[index], print: shot, thumb: shot.url }])
       }
     }
@@ -222,19 +240,26 @@ function Create({ onSent }: { onSent: () => void }) {
       {scenes.length > 0 && (
         <div className="switch" role="group" aria-label="O que renderizar">
           <button aria-pressed={!batch} onClick={() => setMode('vista')}><Camera /> Vista atual</button>
-          <button aria-pressed={batch} onClick={() => { setMode('cenas'); void read().catch(() => {}) }}><Layers /> Cenas salvas</button>
+          <button aria-pressed={batch} onClick={() => { setMode('cenas'); setShots({}); setFocus(null); void read().catch(() => {}) }}><Layers /> Cenas salvas</button>
         </div>
       )}
 
       {batch ? (
         <section>
+          {shown
+            ? <img className="print" src={shown.url} alt={`Prévia da cena ${scenes[focus!] ?? ''}`} />
+            : <p className="print empty hint">{busy === 'Carregando a prévia' ? <LoaderCircle className="spin" /> : <Layers />}{busy === 'Carregando a prévia' ? 'Carregando a prévia' : 'Marque uma cena para ver a prévia'}</p>}
+          {shown && <p className="soft caption">Prévia: {scenes[focus!]}</p>}
           <div className="row">
             <h2>Cenas do modelo</h2>
             <button className="link" onClick={() => setPicked(picked.length === scenes.length ? [] : scenes.map((_, index) => index))}>{picked.length === scenes.length ? 'Desmarcar todas' : 'Marcar todas'}</button>
           </div>
           <ul className="scenes">
             {scenes.map((name, index) => (
-              <li key={index}><label><input type="checkbox" checked={picked.includes(index)} onChange={() => setPicked(toggle(picked, index).sort((a, b) => a - b))} /> {name}</label></li>
+              <li key={index} className={focus === index ? 'on' : undefined}>
+                <label><input type="checkbox" checked={picked.includes(index)} disabled={!!busy} onChange={() => mark(index)} /> {name}</label>
+                <button className="icon" onClick={() => void preview(index)} disabled={!!busy} aria-label={`Ver a prévia de ${name}`} title="Ver a prévia"><Eye /></button>
+              </li>
             ))}
           </ul>
         </section>
@@ -318,7 +343,7 @@ function Renders({ onOpen }: { onOpen: (id: string) => void }) {
   const listed = new Set(renders.map((render) => render.id))
   // Depois de pronto, o trabalho aparece como render.
   const queue = jobs.filter((job) => job.status !== 'done' && !(job.renderId && listed.has(job.renderId)))
-  const recent = renders.filter((render) => render.kind !== 'video').slice(0, 30)
+  const recent = renders.slice(0, 30)
 
   if (!queue.length && !recent.length) return <p className="none soft">Seus renders aparecem aqui assim que você gerar o primeiro.</p>
   return (
@@ -331,7 +356,7 @@ function Renders({ onOpen }: { onOpen: (id: string) => void }) {
           return (
             <li key={render.id}>
               <button onClick={() => onOpen(render.id)} disabled={!ready}>
-                <span className="thumb">{image && <img src={image} alt="" loading="lazy" />}{!ready && <LoaderCircle className="spin" />}</span>
+                <span className="thumb">{image && <img src={render.kind === 'video' ? render.print ?? '' : image} alt="" loading="lazy" />}{!ready ? <LoaderCircle className="spin" /> : render.kind === 'video' && <Play />}</span>
                 <b>{renderName(render)}</b>
                 <small>{ready ? lightLabel(render.light) : 'Gerando'}</small>
               </button>
@@ -347,7 +372,7 @@ function Renders({ onOpen }: { onOpen: (id: string) => void }) {
 const QueueItem = ({ job, onRetry }: { job: Job; onRetry: () => void }) => (
   <li>
     <span className="thumb">{job.thumb && <img src={job.thumb} alt="" />}{job.status !== 'failed' && <LoaderCircle className="spin" />}</span>
-    <b>{job.name || 'Ajuste'}</b>
+    <b>{job.name || (job.video ? 'Vídeo' : 'Ajuste')}</b>
     {job.status === 'failed'
       ? <><Failure>{job.error ?? 'Falhou'}</Failure><button className="link" onClick={onRetry}>Tentar de novo</button></>
       : <small>{STATUS[job.status]}</small>}
@@ -355,7 +380,10 @@ const QueueItem = ({ job, onRetry }: { job: Job; onRetry: () => void }) => (
 )
 
 function Viewer({ render, onBack, onEdit }: { render: Render; onBack: () => void; onEdit: () => void }) {
-  const { enqueue, room } = useStudio()
+  const { enqueue, room, usage } = useStudio()
+  const video = render.kind === 'video'
+  const [motion, setMotion] = useState<MotionId>('avanco')
+  const [seconds, setSeconds] = useState<5 | 10>(5)
   const [x, setX] = useState(50)
   const [request, setRequest] = useState('')
   const [busy, setBusy] = useState(false)
@@ -380,8 +408,15 @@ function Viewer({ render, onBack, onEdit }: { render: Render; onBack: () => void
     onEdit()
   }
 
+  const film = () => {
+    enqueue([{ name: render.name ?? '', thumb: render.thumb ?? render.result, light: 'video', notes: '', extras: [], projectId: render.projectId, source: render.id, video: { motion, seconds } }])
+    onEdit()
+  }
+
   let picture: ReactNode = <img src={render.result ?? ''} alt={`Render ${renderName(render)}`} />
-  if (render.print && render.kind === 'render') {
+  // Se o navegador do SketchUp não tocar o arquivo, fica a imagem de partida.
+  if (video) picture = <><img src={render.print ?? ''} alt="Imagem de partida do vídeo" /><video src={render.result ?? undefined} poster={render.print ?? undefined} controls muted loop autoPlay playsInline aria-label={`Vídeo ${renderName(render)}`} /></>
+  else if (render.print && render.kind === 'render') {
     picture = (
       <>
         {picture}
@@ -403,12 +438,35 @@ function Viewer({ render, onBack, onEdit }: { render: Render; onBack: () => void
       <button className="btn" onClick={() => void save()} disabled={busy}>{busy ? <><LoaderCircle className="spin" /> Salvando</> : <><Download /> Salvar no computador</>}</button>
       {saved && <p className="saved" role="status"><Check /> {saved}</p>}
       <Failure>{error}</Failure>
-      <form onSubmit={edit}>
+      {video && <p className="soft">Se o vídeo não tocar aqui, salve no computador ou abra no site.</p>}
+      {!video && (
+        <section>
+          <h2>Criar vídeo desta imagem</h2>
+          {usage.plan === VIDEO_PLAN ? (
+            <>
+              <div className="chips" role="group" aria-label="Movimento da câmera">
+                {MOTIONS.map(({ id, label }) => <button key={id} aria-pressed={motion === id} onClick={() => setMotion(id)}>{label}</button>)}
+              </div>
+              <div className="chips" role="group" aria-label="Duração">
+                {([5, 10] as const).map((value) => <button key={value} aria-pressed={seconds === value} onClick={() => setSeconds(value)}>{value} segundos</button>)}
+              </div>
+              <button className="btn line" onClick={film}><Video /> Gerar vídeo</button>
+              <p className="soft">Leva de 2 a 5 minutos e aparece na aba Renders.</p>
+            </>
+          ) : (
+            <>
+              <p className="soft">A câmera se move pela cena do render. Faz parte do plano Max.</p>
+              <button className="btn line" onClick={() => openSite('/app/video')}>Conhecer o vídeo no site <ExternalLink /></button>
+            </>
+          )}
+        </section>
+      )}
+      {!video && <form onSubmit={edit}>
         <label>Pedir um ajuste
           <textarea value={request} maxLength={600} rows={3} required onChange={(event) => setRequest(event.target.value)} placeholder="Ex.: troque o sofá por um de linho bege" />
         </label>
         <button className="btn line" disabled={!request.trim() || room === 0}><Sparkles /> {room === 0 ? 'Sem créditos para ajustar' : 'Gerar ajuste'}</button>
-      </form>
+      </form>}
       <button className="link" onClick={() => openSite(`/app/imagem/${render.id}`)}>Abrir no site <ExternalLink /></button>
     </div>
   )

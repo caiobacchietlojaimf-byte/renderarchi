@@ -41,14 +41,12 @@ async function drawSketch(canvas: HTMLCanvasElement, url: string) {
 export type GeneratingStatus = 'waiting' | 'sending' | 'running'
 
 /** Tela de espera: o desenho do projeto ganha cor enquanto o render é gerado. */
-export default function Generating({ image, status, since, detail, video, sent }: {
+export default function Generating({ image, status, since, detail, video }: {
   image?: string | null
   status: GeneratingStatus
   since?: number
   detail?: string
   video?: boolean
-  /** Porcentagem do envio, quando o arquivo é grande. */
-  sent?: number
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [drawn, setDrawn] = useState(false)
@@ -71,14 +69,14 @@ export default function Generating({ image, status, since, detail, video, sent }
   const seconds = Math.max(0, Math.round((now - (since ?? start)) / 1000))
   // O gerador não informa porcentagem: a cor avança pelo tempo médio e nunca chega ao fim antes dele.
   const progress = running ? 4 + 92 * (1 - Math.exp(-seconds / (video ? 130 : 32))) : 0
-  const steps = [video ? `Enviar o vídeo${sent ? `, ${sent}%` : ''}` : 'Enviar o print', video ? 'Gerar o vídeo' : 'Gerar a imagem', 'Guardar na biblioteca']
+  const steps = [video ? 'Enviar a imagem' : 'Enviar o print', video ? 'Gerar o vídeo' : 'Gerar a imagem', 'Guardar na biblioteca']
   const current = running ? 1 : 0
 
   return (
     <section aria-label={video ? 'Geração do vídeo' : 'Geração do render'}>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div>
-          <h1 className="title text-[clamp(2.1rem,3.6vw,3rem)]" role="status">{status === 'waiting' ? 'Na fila' : video ? status === 'sending' ? 'Enviando o vídeo' : 'Gerando o vídeo' : 'Gerando o render'}</h1>
+          <h1 className="title text-[clamp(2.1rem,3.6vw,3rem)]" role="status">{status === 'waiting' ? 'Na fila' : video ? 'Gerando o vídeo' : 'Gerando o render'}</h1>
           {detail && <p className="mt-2 text-lg text-soft">{detail}</p>}
         </div>
         <p className="text-5xl font-light tabular-nums" aria-hidden="true">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</p>
@@ -87,7 +85,7 @@ export default function Generating({ image, status, since, detail, video, sent }
       <div className="rounded-2xl bg-[#f6f6f4] p-3 text-[#121211] shadow-[0_24px_70px_rgb(0_0_0/.16)] sm:p-5">
         <div className="relative mx-auto w-fit overflow-hidden rounded-lg">
           {image
-            ? <img src={image} alt={video ? 'Primeiro quadro do seu vídeo' : 'Seu print'} className="block max-h-[56svh] max-w-full" />
+            ? <img src={image} alt={video ? 'Imagem de partida' : 'Seu print'} className="block max-h-[56svh] max-w-full" />
             : <div className="aspect-video w-[min(80vw,900px)]" />}
           <canvas
             ref={canvas} aria-hidden="true"
@@ -116,8 +114,6 @@ export default function Generating({ image, status, since, detail, video, sent }
       <p className="mt-6 leading-relaxed text-soft">
         {status === 'waiting'
           ? 'Começa assim que abrir uma vaga. Mantenha esta aba aberta.'
-          : video && !running
-            ? 'Mantenha esta aba aberta até o envio terminar.'
           : seconds < (video ? 420 : 90)
             ? video
               ? 'Costuma levar de 2 a 5 minutos. Se quiser, continue usando o site: o vídeo vai para a biblioteca.'

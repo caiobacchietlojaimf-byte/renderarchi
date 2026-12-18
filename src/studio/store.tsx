@@ -1,9 +1,9 @@
 import type { Session } from '@supabase/supabase-js'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
-  ApiError, checkRender, listProjects, listRenders, startRender, type Project, type Render, type Usage,
+  ApiError, checkRender, listProjects, listRenders, startRender, startVideo, type Project, type Render, type Usage,
 } from '../lib/api'
-import { startVideo, uploadClip, type Clip } from '../lib/clip'
+import type { VideoChoice } from '../lib/motions'
 import { readPrint, type Print } from '../lib/print'
 
 // A chave da VideoAPI aceita dois pedidos por vez.
@@ -25,16 +25,13 @@ export interface Job {
   print?: Print
   source?: string
   mode?: 'edit'
-  clip?: Clip
-  /** Vídeo já enviado ao gerador: ao esperar na fila, não precisa subir de novo. */
-  uploaded?: string
-  /** Porcentagem do envio do vídeo. */
-  sent?: number
+  /** Com isto, a imagem vira vídeo em vez de render. */
+  video?: VideoChoice
   renderId?: string
   startedAt?: number
   error?: string
 }
-export type NewJob = Omit<Job, 'key' | 'status' | 'uploaded' | 'sent'>
+export type NewJob = Omit<Job, 'key' | 'status'>
 
 export interface Staged { key: string; file: File; url: string; notes: string }
 
@@ -129,14 +126,14 @@ export function StudioProvider({ session, children }: { session: Session; childr
   const launch = useCallback(async (job: Job) => {
     patchJob(job.key, { status: 'sending', error: undefined })
     try {
-      if (job.clip) {
-        const path = job.uploaded ?? await uploadClip(job.clip, (sent) => patchJob(job.key, { sent }))
-        patchJob(job.key, { uploaded: path, sent: undefined })
-        const { id } = await startVideo(job.clip, path, { notes: job.notes, name: job.name, projectId: job.projectId })
+      const print = job.print ?? (job.file ? await readPrint(job.file) : undefined)
+      if (job.video) {
+        const { id } = await startVideo({
+          ...job.video, image: print?.base64, aspect: print?.aspect, source: job.source, notes: job.notes, name: job.name, projectId: job.projectId,
+        })
         patchJob(job.key, { status: 'running', renderId: id, startedAt: Date.now() })
         return
       }
-      const print = job.print ?? (job.file ? await readPrint(job.file) : undefined)
       const { id } = await startRender({
         image: print?.base64, aspect: print?.aspect, source: job.source, mode: job.mode,
         light: job.light, notes: job.notes, extras: job.extras, name: job.name, projectId: job.projectId,
@@ -231,7 +228,7 @@ export function StudioProvider({ session, children }: { session: Session; childr
   }, [])
   const retry = useCallback((key: string) => {
     launched.current.delete(key)
-    patchJob(key, { status: 'waiting', error: undefined, renderId: undefined, uploaded: undefined, sent: undefined })
+    patchJob(key, { status: 'waiting', error: undefined, renderId: undefined })
   }, [patchJob])
   const clearQueue = useCallback(() =>
     setJobs((list) => list.filter((job) => job.status === 'sending' || job.status === 'running')), [])

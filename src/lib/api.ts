@@ -1,3 +1,4 @@
+import type { VideoChoice } from './motions'
 import type { Plan } from './plans'
 import { supabase } from './supabase'
 
@@ -75,6 +76,7 @@ export interface RenderRequest {
 }
 
 export const startRender = (request: RenderRequest) => call<{ id: string }>('/api/render', 'POST', request)
+export const startVideo = (request: Omit<RenderRequest, 'light' | 'extras' | 'mode'> & VideoChoice) => call<{ id: string }>('/api/video', 'POST', request)
 export const checkRender = (id: string) =>
   call<{ status: 'processing' | 'done' | 'failed'; error?: string }>(`/api/render?id=${id}`)
 export const listRenders = (before?: string) =>

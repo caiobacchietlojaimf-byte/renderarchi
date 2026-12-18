@@ -19,7 +19,7 @@ Antes de publicar uma versão com migração nova, execute a migração.
 
 ## Vídeo realista
 
-`/app/video` é só do plano Max (`VIDEO_PLAN` em `src/lib/plans.ts` e `PLAN` em `api/video.ts`). O navegador envia o arquivo direto ao gerador por um endereço assinado; o original não é guardado. O prompt está em `api/_video.ts`.
+`/app/video` é só do plano Max (`VIDEO_PLAN` em `src/lib/plans.ts` e `PLAN` em `api/video.ts`). Parte de uma imagem: um render da biblioteca ou uma imagem enviada, que fica como capa. O prompt e os movimentos de câmera estão em `api/_video.ts` (rótulos em `src/lib/motions.ts`). O painel do SketchUp usa a mesma rota.
 Só um vídeo é gerado por vez no site inteiro, para sobrar uma das duas vagas da chave para as imagens.
 
 ## Planos e painel adm
